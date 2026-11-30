@@ -42,7 +42,7 @@ IPA 为**未签名**版本（CI 无证书），安装方式任选：
 xcodebuild -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 
-# 测试套件（68 个测试 / 20 个套件）
+# 测试套件（82 个测试 / 22 个套件）
 xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
@@ -53,11 +53,12 @@ push 与 PR 会自动触发 GitHub Actions CI（[ci.yml](.github/workflows/ci.ym
 
 ## 技术要点
 
-- **SwiftUI + Liquid Glass** — 统一设计系统：`glassEffect`、`GlassEffectContainer`、`.glassProminent`
-- **FoundationModels** — `LanguageModelSession.DynamicProfile` + `@Generable` 结构化输出
-- **联系人批量化写入** — 200 条 / 批 `CNSaveRequest`，80 ms 进度节流，批写失败逐条回退
+- **SwiftUI + Liquid Glass** — 统一设计系统：`StudioPalette` 明暗自适应色板、`glassEffect`、`GlassEffectContainer`、`.glassProminent`
+- **FoundationModels** — `LanguageModelSession.DynamicProfile` + `@Generable` 结构化输出，提示词全面本地化
+- **联系人与 vCard 管线** — 200 条 / 批 `CNSaveRequest` 写入、80 ms 进度节流、批写失败逐条回退；vCard 导入支持自动解析可写容器与群组回退
 - **图片管线** — `CGImageSource` 降采样、`NSCache` 缓存、单飞合并
-- **本地化** — 简体中文、繁体中文（台湾 / 香港）、英语、日语、韩语
+- **新功能导览** — `WhatsNewCoordinator` 版本化特性目录，本机记录已读状态，支持升级自动展示与手动重温
+- **本地化** — 全量 `Localizable.xcstrings` 覆盖（含 App Intents 与 AI 提示词），支持简体中文、繁体中文（台湾 / 香港）、英语、日语、韩语
 - **依赖** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI)（SwiftPM）
 
 ## 联系

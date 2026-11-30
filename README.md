@@ -42,7 +42,7 @@ The IPA is **unsigned** (no signing certificate on CI). Install it with one of:
 xcodebuild -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
 
-# Test suite (68 tests / 20 suites)
+# Test suite (82 tests / 22 suites)
 xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
@@ -53,11 +53,12 @@ Pushes and pull requests run GitHub Actions CI ([ci.yml](.github/workflows/ci.ym
 
 ## Tech Highlights
 
-- **SwiftUI + Liquid Glass** — unified design system: `glassEffect`, `GlassEffectContainer`, `.glassProminent`
-- **FoundationModels** — `LanguageModelSession.DynamicProfile` with `@Generable` structured output
-- **Contacts batching** — 200-contact `CNSaveRequest` batches, 80 ms progress throttling, per-item fallback when a batch fails
+- **SwiftUI + Liquid Glass** — unified `StudioPalette` adaptive Light/Dark design system with `glassEffect`, `GlassEffectContainer`, and `.glassProminent`
+- **FoundationModels** — `LanguageModelSession.DynamicProfile` with `@Generable` structured output and localized prompts
+- **Contacts & vCard pipeline** — 200-contact `CNSaveRequest` batches with 80 ms progress throttling and per-item fallback, plus automatic writable-container resolution and group fallback for vCard imports
 - **Image pipeline** — `CGImageSource` downsampling, `NSCache`, single-flight merging
-- **Localization** — Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), English, Japanese, Korean
+- **What's New** — versioned release catalog (`WhatsNewCoordinator`) with device-local read tracking and automatic/manual presentation
+- **Localization** — full `Localizable.xcstrings` coverage (including App Intents and AI prompts) across Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), English, Japanese, and Korean
 - **Dependency** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI) via SwiftPM
 
 ## Contact
