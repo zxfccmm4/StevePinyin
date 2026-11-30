@@ -6,71 +6,96 @@ struct CleanupSheet: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 14) {
-                VStack(spacing: 14) {
-                    CleanupHeroCard()
+            VStack(alignment: .leading, spacing: 20) {
+                Text(CleanupSheetStrings.heroDescription)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
 
-                    CleanupRow(
-                        title: CleanupSheetStrings.cleanPinyin,
-                        description: CleanupSheetStrings.cleanPinyinDescription,
-                        icon: "textformat.abc",
-                        color: .blue
-                    ) {
-                        HapticManager.medium()
-                        dismiss()
-                        onAction(.removePinyinOnly)
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitleHeader(CleanupSheetStrings.targeted)
+
+                    GlassSectionCard(cornerRadius: 24, padding: 14) {
+                        VStack(spacing: 4) {
+                            GlassRowButton(
+                                title: CleanupSheetStrings.cleanPinyin,
+                                subtitle: CleanupSheetStrings.cleanPinyinDescription,
+                                systemImage: "textformat.abc",
+                                tint: .blue
+                            ) {
+                                HapticManager.medium()
+                                dismiss()
+                                onAction(.removePinyinOnly)
+                            }
+
+                            InsetRowDivider()
+
+                            GlassRowButton(
+                                title: CleanupSheetStrings.cleanT9Search,
+                                subtitle: CleanupSheetStrings.cleanT9SearchDescription,
+                                systemImage: "keyboard.badge.ellipsis",
+                                tint: .green
+                            ) {
+                                HapticManager.medium()
+                                dismiss()
+                                onAction(.removeT9Only)
+                            }
+
+                            InsetRowDivider()
+
+                            GlassRowButton(
+                                title: CleanupSheetStrings.removeAll,
+                                subtitle: CleanupSheetStrings.removeAllDescription,
+                                systemImage: "arrow.counterclockwise",
+                                tint: .orange
+                            ) {
+                                HapticManager.warning()
+                                dismiss()
+                                onAction(.removeAll)
+                            }
+                        }
                     }
+                }
 
-                    CleanupRow(
-                        title: CleanupSheetStrings.cleanT9Search,
-                        description: CleanupSheetStrings.cleanT9SearchDescription,
-                        icon: "keyboard.badge.ellipsis",
-                        color: .green
-                    ) {
-                        HapticManager.medium()
-                        dismiss()
-                        onAction(.removeT9Only)
-                    }
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitleHeader(CleanupSheetStrings.reset)
 
-                    CleanupRow(
-                        title: CleanupSheetStrings.cleanupNoPhoneContacts,
-                        description: CleanupSheetStrings.cleanupNoPhoneContactsDescription,
-                        icon: "phone.down",
-                        color: .pink
-                    ) {
-                        HapticManager.warning()
-                        dismiss()
-                        onAction(.cleanupNoPhone)
-                    }
+                    GlassSectionCard(cornerRadius: 24, padding: 14) {
+                        VStack(spacing: 4) {
+                            GlassRowButton(
+                                title: CleanupSheetStrings.cleanupNoPhoneContacts,
+                                subtitle: CleanupSheetStrings.cleanupNoPhoneContactsDescription,
+                                systemImage: "phone.down",
+                                tint: .red,
+                                isDestructive: true
+                            ) {
+                                HapticManager.warning()
+                                dismiss()
+                                onAction(.cleanupNoPhone)
+                            }
 
-                    CleanupRow(
-                        title: CleanupSheetStrings.deleteVCardsGroup,
-                        description: CleanupSheetStrings.deleteVCardsGroupDescription,
-                        icon: "folder.badge.minus",
-                        color: .orange
-                    ) {
-                        HapticManager.warning()
-                        dismiss()
-                        onAction(.deleteVCardGroup)
-                    }
+                            InsetRowDivider()
 
-                    CleanupRow(
-                        title: CleanupSheetStrings.removeAll,
-                        description: CleanupSheetStrings.removeAllDescription,
-                        icon: "trash",
-                        color: .red
-                    ) {
-                        HapticManager.rigid()
-                        dismiss()
-                        onAction(.removeAll)
+                            GlassRowButton(
+                                title: CleanupSheetStrings.deleteVCardsGroup,
+                                subtitle: CleanupSheetStrings.deleteVCardsGroupDescription,
+                                systemImage: "folder.badge.minus",
+                                tint: .red,
+                                isDestructive: true
+                            ) {
+                                HapticManager.rigid()
+                                dismiss()
+                                onAction(.deleteVCardGroup)
+                            }
+                        }
                     }
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 16)
+            .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
         .navigationTitle(CleanupSheetStrings.cleanup)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -89,107 +114,6 @@ private enum CleanupSheetStrings {
     static let removeAll = String(localized: "Remove All")
     static let removeAllDescription = String(localized: "Remove all pinyin and T9 search data")
     static let heroDescription = String(localized: "Choose what to remove or reset from your contact database.")
-    static let safe = String(localized: "Safe")
     static let targeted = String(localized: "Targeted")
     static let reset = String(localized: "Reset")
-}
-
-private struct CleanupHeroCard: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [.red.opacity(0.95), .orange.opacity(0.6)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 56, height: 56)
-
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(CleanupSheetStrings.cleanup)
-                        .font(.title3.weight(.bold))
-
-                    Text(CleanupSheetStrings.heroDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 8) {
-                GlassInfoChip(title: CleanupSheetStrings.safe, systemImage: "checkmark.shield.fill", tint: .green)
-                GlassInfoChip(title: CleanupSheetStrings.targeted, systemImage: "scope", tint: .blue)
-                GlassInfoChip(title: CleanupSheetStrings.reset, systemImage: "arrow.counterclockwise", tint: .orange)
-            }
-        }
-        .padding(18)
-        .glassCard(cornerRadius: 24, tint: .red)
-    }
-}
-
-private struct CleanupRow: View {
-    let title: String
-    let description: String
-    let icon: String
-    let color: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [color.opacity(0.95), color.opacity(0.45)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 48, height: 48)
-
-                    Image(systemName: icon)
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(color == .red ? .red : .primary)
-
-                    Text(description)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer()
-
-                VStack(spacing: 10) {
-                    Image(systemName: "arrow.up.forward")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(color.opacity(0.9))
-
-                    Capsule()
-                        .fill(color.opacity(0.85))
-                        .frame(width: 6, height: 32)
-                }
-            }
-            .padding(18)
-        }
-        .buttonStyle(.plain)
-        .glassCard(cornerRadius: 22, tint: color, interactive: true)
-    }
 }

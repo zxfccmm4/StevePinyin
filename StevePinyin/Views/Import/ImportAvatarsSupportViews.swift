@@ -7,37 +7,32 @@ struct ImportEmptyStateView: View {
     let actionLabel: String
 
     var body: some View {
-        VStack(spacing: 18) {
-            Spacer()
+        GlassSectionCard(cornerRadius: 24, padding: 28) {
+            VStack(spacing: 18) {
+                SystemIconBadge(
+                    systemImage: icon,
+                    tint: StudioPalette.accentBlue,
+                    size: 52,
+                    style: .tinted
+                )
 
-            ZStack {
-                Circle()
-                    .frame(width: 64, height: 64)
-                    .glassCapsule()
-
-                Image(systemName: icon)
-                    .font(.system(size: 26, weight: .semibold))
+                Text(message)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+
+                Button(action: action) {
+                    Text(actionLabel)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .tint(StudioPalette.accentBlue)
             }
-
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            Button(action: action) {
-                Text(actionLabel)
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-            }
-            .buttonStyle(.plain)
-            .glassCapsule(interactive: true)
-
-            Spacer()
+            .frame(maxWidth: .infinity)
         }
-        .padding()
-        .frame(height: 190)
     }
 }
 
@@ -68,43 +63,54 @@ struct ImportStatusChip: View {
         self.valueLineLimit = valueLineLimit
     }
 
+    private var resolvedIconTint: Color {
+        if tint == .red { return StudioPalette.accentCoral }
+        if tint == .green { return StudioPalette.accentSuccess }
+        if tint == .blue || tint == .accentColor { return StudioPalette.accentBlue }
+        return StudioPalette.medallionInk
+    }
+
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(resolvedIconTint)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.caption2.weight(.semibold))
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
 
                 if let value, value.isEmpty == false {
                     Text(value)
                         .font(.caption.weight(.semibold))
+                        .monospacedDigit()
                         .foregroundStyle(.primary)
                         .lineLimit(valueLineLimit)
                         .fixedSize(horizontal: false, vertical: valueLineLimit != 1)
                 }
             }
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .frame(
             minWidth: fixedWidth,
             maxWidth: fillsWidth ? .infinity : fixedWidth,
             alignment: .leading
         )
-        .glassCapsule()
+        .background(
+            StudioPalette.surfaceElevated,
+            in: ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true)
+        )
     }
 }
 
 struct ImportSubpanel<Content: View>: View {
-    let tint: Color
+    let tint: Color?
     let content: Content
 
     init(
-        tint: Color = .blue,
+        tint: Color? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.tint = tint
@@ -112,11 +118,11 @@ struct ImportSubpanel<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            content
+        GlassSectionCard(cornerRadius: 24, padding: 18, tint: tint) {
+            VStack(alignment: .leading, spacing: 14) {
+                content
+            }
         }
-        .padding(18)
-        .glassCard(cornerRadius: 16, tint: tint)
     }
 }
 
@@ -128,7 +134,7 @@ struct ImportGlassSearchField: View {
     init(
         text: Binding<String>,
         prompt: String,
-        tint: Color = .blue
+        tint: Color = StudioPalette.accentBlue
     ) {
         self._text = text
         self.prompt = prompt
@@ -136,9 +142,10 @@ struct ImportGlassSearchField: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(tint)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
 
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
@@ -148,13 +155,13 @@ struct ImportGlassSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .glassCard(cornerRadius: 12)
+        .padding(.vertical, 11)
+        .background(StudioPalette.surfaceElevated, in: Capsule())
     }
 }

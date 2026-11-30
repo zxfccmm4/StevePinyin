@@ -1,108 +1,82 @@
 import SwiftUI
 
-/// 导入模式选择按钮
-/// 用于选择单一、顺序或手动导入模式
+/// Vibrant Apple-native radio-row mode selector inside a luminous surface card.
 struct ImportModeButton: View {
     let mode: AvatarImportMode
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
-                modeIcon
+            HStack(spacing: 14) {
+                SystemIconBadge(
+                    systemImage: iconName,
+                    tint: modeTint,
+                    size: 38,
+                    cornerRadius: 11,
+                    style: isSelected ? .filled : .tinted
+                )
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
-                    
+
                     Text(description)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                
-                Spacer()
-                
-                if isSelected {
-                    Label(NSLocalizedString("Selected", comment: ""), systemImage: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(modeTint)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .glassCapsule()
-                } else {
-                    Image(systemName: "circle")
-                        .foregroundStyle(.tertiary)
-                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? modeTint : Color(.tertiaryLabel))
+                    .animation(.snappy(duration: 0.2), value: isSelected)
             }
-            .padding(14)
+            .padding(.vertical, 8)
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .glassCard(cornerRadius: 20, interactive: true)
-        .scaleEffect(isSelected ? 1.01 : 1.0)
-        .animation(.spring(response: 0.32, dampingFraction: 0.72), value: isSelected)
-    }
-
-    private var modeIcon: some View {
-        ZStack {
-            Circle()
-                .fill(isSelected ? modeTint : modeTint.opacity(0.12))
-                .frame(width: 42, height: 42)
-
-            Image(systemName: iconName)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(isSelected ? .white : modeTint)
-        }
+        .buttonStyle(TactileRowButtonStyle())
     }
 
     private var modeTint: Color {
         switch mode {
-        case .single:
-            return .blue
-        case .sequential:
-            return .teal
-        case .manual:
-            return .orange
+        case .single: .blue
+        case .sequential: .mint
+        case .manual: .purple
         }
     }
-    
+
     private var iconName: String {
         switch mode {
-        case .single:
-            return "person.crop.circle.fill"
-        case .sequential:
-            return "arrow.left.arrow.right"
-        case .manual:
-            return "hand.point.up.fill"
+        case .single: "person.crop.circle.fill"
+        case .sequential: "arrow.triangle.2.circlepath"
+        case .manual: "hand.point.up.fill"
         }
     }
-    
+
     private var title: String {
         switch mode {
-        case .single:
-            return NSLocalizedString("single_avatar_title", comment: "")
-        case .sequential:
-            return NSLocalizedString("sequential_avatar_title", comment: "")
-        case .manual:
-            return NSLocalizedString("manual_avatar_title", comment: "")
+        case .single: NSLocalizedString("single_avatar_title", comment: "")
+        case .sequential: NSLocalizedString("sequential_avatar_title", comment: "")
+        case .manual: NSLocalizedString("manual_avatar_title", comment: "")
         }
     }
 
     private var description: String {
         switch mode {
-        case .single:
-            return NSLocalizedString("single_avatar_description", comment: "")
-        case .sequential:
-            return NSLocalizedString("sequential_avatar_description", comment: "")
-        case .manual:
-            return NSLocalizedString("manual_avatar_description", comment: "")
+        case .single: NSLocalizedString("single_avatar_description", comment: "")
+        case .sequential: NSLocalizedString("sequential_avatar_description", comment: "")
+        case .manual: NSLocalizedString("manual_avatar_description", comment: "")
         }
     }
 }
 
 #Preview {
-    Text("ImportModeButton Component")
+    ImportModeSelectionSection(selectedMode: .sequential, onSelectMode: { _ in })
         .padding()
+        .background(StudioPalette.canvas)
 }

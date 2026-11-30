@@ -16,66 +16,55 @@ struct FeatureHeroCard: View {
     let gradient: [Color]
     let metrics: [FeatureHeroMetric]
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                iconOrb
+    private var primaryTint: Color {
+        gradient.first ?? .blue
+    }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    if let eyebrow, eyebrow.isEmpty == false {
-                        Text(eyebrow)
-                            .font(.caption.weight(.semibold))
+    var body: some View {
+        GlassSectionCard(cornerRadius: 26, padding: 18) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 14) {
+                    SystemIconBadge(
+                        systemImage: symbol,
+                        tint: primaryTint,
+                        size: 46,
+                        cornerRadius: 14
+                    )
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let eyebrow, eyebrow.isEmpty == false {
+                            Text(eyebrow)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(primaryTint)
+                        }
+
+                        Text(title)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.primary)
+
+                        Text(subtitle)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text(title)
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
-
-                    Text(subtitle)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
 
-                Spacer(minLength: 0)
-            }
-
-            if metrics.isEmpty == false {
-                GlassEffectContainer(spacing: 12) {
+                if metrics.isEmpty == false {
                     HStack(spacing: 10) {
                         ForEach(metrics) { metric in
-                            ImportStatusChip(
+                            GlassMetricBadge(
                                 title: metric.title,
                                 value: metric.value,
                                 systemImage: metric.symbol,
-                                tint: metric.tint,
-                                fillsWidth: true
+                                tint: metric.tint
                             )
                         }
                     }
                 }
             }
-        }
-        .padding(20)
-        .glassCard(cornerRadius: 22)
-    }
-
-    private var iconOrb: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: gradient,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 52, height: 52)
-
-            Image(systemName: symbol)
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.white)
         }
     }
 }

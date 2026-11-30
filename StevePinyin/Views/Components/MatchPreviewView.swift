@@ -37,18 +37,34 @@ struct MatchPreviewView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return matchedPairs }
         return matchedPairs.filter { pair in
-            let fullName = "\(pair.contact.familyName)\(pair.contact.givenName)"
-            let org = pair.contact.isKeyAvailable(CNContactOrganizationNameKey) ? pair.contact.organizationName : ""
+            let fullName = "\(pair.contact.safeFamilyName)\(pair.contact.safeGivenName)"
+            let org = pair.contact.safeOrganizationName
             return fullName.localizedStandardContains(query) || org.localizedStandardContains(query)
         }
     }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                summaryHeader
+            List {
+                Section {
+                    HStack(spacing: 10) {
+                        GlassMetricBadge(
+                            title: NSLocalizedString("Contacts", comment: ""),
+                            value: "\(matchedPairs.count)",
+                            systemImage: "person.2.fill",
+                            tint: .blue
+                        )
+                        GlassMetricBadge(
+                            title: NSLocalizedString("Avatars", comment: ""),
+                            value: "\(Set(matchedPairs.map(\.icon)).count)",
+                            systemImage: "photo.stack",
+                            tint: .purple
+                        )
+                    }
+                    .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                }
 
-                List {
+                Section {
                     ForEach(displayedPairs) { pair in
                         MatchPreviewRow(
                             contact: pair.contact,
@@ -62,19 +78,21 @@ struct MatchPreviewView: View {
                     .reorderable()
                     .onMove(perform: isFiltering ? nil : moveMatches)
                 }
-                .reorderContainer(for: MatchPreviewPair.self, isEnabled: !isFiltering) { difference in
-                    applyReorder(difference)
-                }
-                .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
-                .searchToolbarBehavior(.minimize)
-                .overlay {
-                    if displayedPairs.isEmpty {
-                        ContentUnavailableView(
-                            NSLocalizedString("No matching contacts", comment: ""),
-                            systemImage: "magnifyingglass",
-                            description: Text(NSLocalizedString("Try another name or organization.", comment: ""))
-                        )
-                    }
+            }
+            .listStyle(.insetGrouped)
+            .scrollEdgeEffectStyle(.soft, for: .all)
+            .reorderContainer(for: MatchPreviewPair.self, isEnabled: !isFiltering) { difference in
+                applyReorder(difference)
+            }
+            .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
+            .searchToolbarBehavior(.minimize)
+            .overlay {
+                if displayedPairs.isEmpty {
+                    ContentUnavailableView(
+                        NSLocalizedString("No matching contacts", comment: ""),
+                        systemImage: "magnifyingglass",
+                        description: Text(NSLocalizedString("Try another name or organization.", comment: ""))
+                    )
                 }
             }
             .navigationTitle(String(localized: "preview_matches"))
@@ -105,25 +123,6 @@ struct MatchPreviewView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-    }
-
-    private var summaryHeader: some View {
-        HStack(spacing: 10) {
-            GlassMetricBadge(
-                title: NSLocalizedString("Contacts", comment: ""),
-                value: "\(matchedPairs.count)",
-                systemImage: "person.2.fill",
-                tint: .blue
-            )
-            GlassMetricBadge(
-                title: NSLocalizedString("Avatars", comment: ""),
-                value: "\(Set(matchedPairs.map(\.icon)).count)",
-                systemImage: "photo.stack",
-                tint: .purple
-            )
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 
     private func rank(for id: String) -> Int? {
@@ -166,10 +165,10 @@ struct MatchPreviewRow: View {
     let onIconSelect: (Icon) -> Void
 
     private var displayName: String {
-        let fullName = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+        let fullName = [contact.safeGivenName, contact.safeFamilyName].filter { !$0.isEmpty }.joined(separator: " ")
         if !fullName.isEmpty { return fullName }
-        if contact.isKeyAvailable(CNContactOrganizationNameKey), !contact.organizationName.isEmpty {
-            return contact.organizationName
+        if !contact.safeOrganizationName.isEmpty {
+            return contact.safeOrganizationName
         }
         return NSLocalizedString("Unknown Contact", comment: "")
     }
@@ -177,22 +176,23 @@ struct MatchPreviewRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(rank.map(String.init) ?? "-")
-                .font(.caption.weight(.bold))
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
                 .foregroundStyle(.blue)
-                .frame(width: 28, height: 28)
+                .frame(width: 26, height: 26)
                 .background(Color.blue.opacity(0.12), in: Circle())
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(displayName)
-                    .font(.system(.body, design: .rounded, weight: .semibold))
+                    .font(.body.weight(.medium))
                 Text(String(format: String(localized: "current_avatar"), selectedIcon.name))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            AvatarThumbnailView(source: .icon(selectedIcon), size: 38)
+            AvatarThumbnailView(source: .icon(selectedIcon), size: 36)
 
             Menu {
                 ForEach(availableIcons) { icon in
@@ -208,11 +208,11 @@ struct MatchPreviewRow: View {
                     }
                 }
             } label: {
-                Image(systemName: "pencil.circle.fill")
+                Image(systemName: "ellipsis.circle")
                     .font(.title3)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 }

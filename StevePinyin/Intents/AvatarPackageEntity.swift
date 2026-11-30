@@ -8,7 +8,7 @@ struct AvatarPackageEntity: AppEntity, IndexedEntity, OwnershipProvidingEntity, 
     let packageDescription: String
     let iconCount: Int
 
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "头像包")
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "intent_avatar_package_type_name")
     static var defaultQuery = AvatarPackageEntityQuery()
 
     var ownership: EntityOwnership {
@@ -17,8 +17,10 @@ struct AvatarPackageEntity: AppEntity, IndexedEntity, OwnershipProvidingEntity, 
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(
-            title: "\(name)",
-            subtitle: "\(iconCount) 个头像"
+            title: LocalizedStringResource(stringLiteral: name),
+            subtitle: LocalizedStringResource(
+                stringLiteral: String(format: String(localized: "intent_avatar_package_icon_count"), iconCount)
+            )
         )
     }
 
@@ -26,9 +28,14 @@ struct AvatarPackageEntity: AppEntity, IndexedEntity, OwnershipProvidingEntity, 
         let attributes = defaultAttributeSet
         attributes.title = name
         attributes.contentDescription = packageDescription.isEmpty
-            ? "\(iconCount) 个联系人头像"
-            : "\(packageDescription)（\(iconCount) 个头像）"
-        attributes.keywords = ["头像", "通讯录", "StevePinyin", name]
+            ? String(format: String(localized: "intent_avatar_package_contact_avatars_count"), iconCount)
+            : String(format: String(localized: "intent_avatar_package_description_with_count"), packageDescription, iconCount)
+        attributes.keywords = [
+            String(localized: "intent_keyword_avatar"),
+            String(localized: "intent_keyword_contacts"),
+            "StevePinyin",
+            name
+        ]
         return attributes
     }
 

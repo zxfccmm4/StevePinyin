@@ -24,17 +24,15 @@ struct PackageDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                GlassEffectContainer(spacing: 16) {
-                    VStack(spacing: 16) {
-                        headerCard
-                        iconsGridCard
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 28)
+                VStack(spacing: 16) {
+                    headerCard
+                    iconsGridCard
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .appEntityIdentifier(
                 EntityIdentifier(for: AvatarPackageEntity.self, identifier: package.id)
             )
@@ -43,7 +41,7 @@ struct PackageDetailView: View {
             .searchable(
                 text: $searchText,
                 placement: .automatic,
-                prompt: NSLocalizedString("搜索图标...", comment: "")
+                prompt: String(localized: "package_search_icons_prompt")
             )
             .searchToolbarBehavior(.minimize)
             .toolbar {
@@ -59,43 +57,37 @@ struct PackageDetailView: View {
     }
 
     private var headerCard: some View {
-        GlassSectionCard(cornerRadius: 26, padding: 20, tint: .blue) {
+        GlassSectionCard(cornerRadius: 26, padding: 20) {
             VStack(spacing: 16) {
-                HStack(spacing: -14) {
+                HStack(spacing: -12) {
                     ForEach(Array(package.icons.prefix(4).enumerated()), id: \.offset) { index, icon in
-                        AvatarThumbnailView(source: .icon(icon), size: 54, tint: .blue)
+                        AvatarThumbnailView(source: .icon(icon), size: 52, tint: .blue)
+                            .overlay(Circle().stroke(Color(.secondarySystemGroupedBackground), lineWidth: 2))
                             .zIndex(Double(4 - index))
                     }
                 }
                 .frame(maxWidth: .infinity)
 
-                VStack(spacing: 6) {
+                VStack(spacing: 4) {
                     Text(package.name)
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .font(.title3.weight(.bold))
                         .multilineTextAlignment(.center)
 
                     if !package.description.isEmpty {
                         Text(package.description)
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                 }
                 .frame(maxWidth: .infinity)
 
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     GlassMetricBadge(
                         title: String(localized: "icon_count"),
                         value: "\(package.icons.count)",
                         systemImage: "photo.stack",
                         tint: .blue
-                    )
-
-                    GlassMetricBadge(
-                        title: NSLocalizedString("Selected", comment: ""),
-                        value: "\(selectedIcons.count)",
-                        systemImage: "checkmark.circle",
-                        tint: .green
                     )
 
                     GlassMetricBadge(
@@ -112,14 +104,15 @@ struct PackageDetailView: View {
     }
 
     private var iconsGridCard: some View {
-        GlassSectionCard(cornerRadius: 24, padding: 16) {
+        GlassSectionCard(cornerRadius: 26, padding: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     HStack(spacing: 6) {
-                        Text(NSLocalizedString("图标库", comment: ""))
-                            .font(.system(.headline, design: .rounded, weight: .bold))
+                        Text(String(localized: "package_icon_library_title"))
+                            .font(.headline)
                         Text("(\(filteredIcons.count))")
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                            .font(.subheadline.weight(.medium))
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
 
@@ -133,9 +126,10 @@ struct PackageDetailView: View {
                                     : NSLocalizedString("Select All", comment: ""),
                                 systemImage: allFilteredSelected ? "checkmark.circle.fill" : "circle.grid.2x2"
                             )
-                            .font(.system(.caption, design: .rounded, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                         }
                         .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                     }
                 }
 
@@ -144,8 +138,8 @@ struct PackageDetailView: View {
                         .frame(minHeight: 160)
                 } else {
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 84), spacing: 12)],
-                        spacing: 12
+                        columns: [GridItem(.adaptive(minimum: 84), spacing: 10)],
+                        spacing: 10
                     ) {
                         ForEach(filteredIcons, id: \.url) { icon in
                             PackageIconCell(
@@ -163,7 +157,7 @@ struct PackageDetailView: View {
 
     private func toggleIconSelection(_ icon: AvatarIcon) {
         HapticManager.light()
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+        withAnimation(.snappy(duration: 0.22)) {
             if selectedIcons[icon.url] != nil {
                 selectedIcons.removeValue(forKey: icon.url)
             } else {
@@ -174,7 +168,7 @@ struct PackageDetailView: View {
 
     private func toggleAllSelection() {
         HapticManager.medium()
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+        withAnimation(.snappy(duration: 0.22)) {
             if allFilteredSelected {
                 for icon in filteredIcons {
                     selectedIcons.removeValue(forKey: icon.url)
@@ -195,11 +189,11 @@ struct PackageIconCell: View {
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 ZStack(alignment: .topTrailing) {
                     AvatarThumbnailView(
                         source: .icon(icon),
-                        size: 46,
+                        size: 48,
                         cornerRadius: 12,
                         tint: isSelected ? .blue : .cyan
                     )
@@ -209,25 +203,28 @@ struct PackageIconCell: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.caption)
                             .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .blue)
+                            .foregroundStyle(.white, Color.accentColor)
                             .padding(6)
                     }
                 }
-                .glassCard(cornerRadius: 16, tint: isSelected ? .blue : nil, interactive: true)
+                .background(
+                    isSelected ? Color.accentColor.opacity(0.12) : Color(.tertiarySystemGroupedBackground),
+                    in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
+                )
                 .overlay {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.blue, lineWidth: 1.5)
+                        ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
+                            .stroke(Color.accentColor, lineWidth: 1.5)
                     }
                 }
 
                 Text(icon.name)
-                    .font(.system(.caption2, design: .rounded, weight: isSelected ? .semibold : .regular))
+                    .font(.caption2.weight(isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .foregroundStyle(isSelected ? .blue : .primary)
+                    .foregroundStyle(isSelected ? Color.accentColor : .primary)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileSurfaceButtonStyle())
     }
 }

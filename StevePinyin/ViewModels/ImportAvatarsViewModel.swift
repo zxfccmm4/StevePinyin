@@ -31,20 +31,26 @@ final class ImportAvatarsViewModel {
     var contactsWithAvatars: [CNContact] = []
     var error: Error?
     var importConfirmationState: AvatarImportConfirmationState?
+    var pendingImportConfirmationMatches: [(CNContact, Icon)]?
     var avatarRecommendationsByContactID: [String: [AvatarRecommendation]] = [:]
 
     private var hasLoadedContacts = false
+    var hasLoadedSavedPackages = false
     private var pendingPackageSelectionID: String?
     var activeImportTask: Task<Void, Never>?
     let contactsFetchKeys: [CNKeyDescriptor] = [
         CNContactGivenNameKey,
         CNContactFamilyNameKey,
+        CNContactNicknameKey,
         CNContactIdentifierKey,
         CNContactThumbnailImageDataKey,
         CNContactImageDataAvailableKey,
         CNContactPhoneNumbersKey,
         CNContactEmailAddressesKey,
         CNContactOrganizationNameKey,
+        CNContactPhoneticGivenNameKey,
+        CNContactPhoneticFamilyNameKey,
+        CNContactPhoneticOrganizationNameKey,
     ] as [CNKeyDescriptor]
     let avatarManagementContactKeys: [CNKeyDescriptor] = [
         CNContactGivenNameKey,
@@ -117,7 +123,8 @@ final class ImportAvatarsViewModel {
         deletionSelectionUseCase: AvatarDeletionSelectionUseCase = AvatarDeletionSelectionUseCase(),
         deleteAvatarFlowUseCase: DeleteAvatarFlowUseCase = DeleteAvatarFlowUseCase(),
         avatarRecommendationsUseCase: BuildAvatarRecommendationsUseCase = BuildAvatarRecommendationsUseCase(),
-        batchCoordinator: BatchTaskCoordinator? = nil
+        batchCoordinator: BatchTaskCoordinator? = nil,
+        loadPackagesOnInit: Bool = true
     ) {
         self.packageManager = packageManager ?? AvatarPackageManagementViewModel()
         self.contactLoadingUseCase = contactLoadingUseCase
@@ -131,7 +138,9 @@ final class ImportAvatarsViewModel {
         self.deleteAvatarFlowUseCase = deleteAvatarFlowUseCase
         self.avatarRecommendationsUseCase = avatarRecommendationsUseCase
         self.batchCoordinator = batchCoordinator ?? .shared
-        loadSavedPackages()
+        if loadPackagesOnInit {
+            loadSavedPackages()
+        }
     }
 
     // MARK: - Contact Management

@@ -11,34 +11,33 @@ struct ExpandableImportContactRow: View {
 
     var body: some View {
         ImportContactCard {
-            ImportContactRowSummary(
-                contact: contact,
-                showsMissingAvatarBadge: contact.hasAvatarImage == false
-            ) {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .animation(.spring(response: 0.3), value: isExpanded)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.spring(response: 0.3)) {
+            Button {
+                withAnimation(.snappy(duration: 0.24)) {
                     if isExpanded {
                         expandedContactIds.remove(contact.identifier)
                     } else {
                         expandedContactIds.insert(contact.identifier)
                     }
                 }
+            } label: {
+                ImportContactRowSummary(
+                    contact: contact,
+                    showsMissingAvatarBadge: contact.hasAvatarImage == false
+                ) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .contentShape(.rect)
             }
+            .buttonStyle(TactileRowButtonStyle())
 
             if isExpanded {
                 ImportExpandableContactDetails(contact: contact)
-                    .padding(.vertical, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .padding(.bottom, 10)
             }
         }
-        .transition(.opacity)
     }
 }
 
@@ -68,22 +67,10 @@ private struct ImportContactCard<Content: View>: View {
         VStack(spacing: 0) {
             content
         }
-        .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.08),
-                            Color.clear,
-                            Color.cyan.opacity(0.05),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            Color(.tertiarySystemGroupedBackground),
+            in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
         )
-        .glassCard(cornerRadius: 20)
     }
 }
 
@@ -103,64 +90,41 @@ private struct ImportContactRowSummary<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 16) {
-            importContactAvatar()
-                .transition(.scale.combined(with: .opacity))
+        HStack(spacing: 12) {
+            AvatarThumbnailView(
+                source: .contact(contact, fallbackText: contact.importDisplayName),
+                size: 38,
+                tint: showsMissingAvatarBadge ? .orange : .blue
+            )
 
-            importContactIdentity(for: contact)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(contact.importDisplayName)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(contact.importDisplayNameIsFallback ? .secondary : .primary)
 
-            Spacer()
+                if let secondaryName = contact.importSecondaryName {
+                    Text(secondaryName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 8)
 
             if showsMissingAvatarBadge {
-                importMissingAvatarBadge()
-                    .transition(.scale.combined(with: .opacity))
+                Text(NSLocalizedString("No Avatar", comment: ""))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.orange.opacity(0.14), in: Capsule())
             }
 
             trailing
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
     }
-}
-
-private func importContactAvatar() -> some View {
-    ZStack {
-        Circle()
-            .fill(Color(.systemGray5))
-            .frame(width: 40, height: 40)
-
-        Image(systemName: "person.crop.circle.fill")
-            .font(.title2)
-            .foregroundStyle(.secondary)
-    }
-}
-
-private func importContactIdentity(for contact: CNContact) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-        Text(contact.importDisplayName)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(contact.importDisplayNameIsFallback ? .secondary : .primary)
-            .transition(.opacity)
-
-        if let secondaryName = contact.importSecondaryName {
-            Text(secondaryName)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .transition(.opacity)
-        }
-    }
-}
-
-private func importMissingAvatarBadge() -> some View {
-    Text(NSLocalizedString("No Avatar", comment: ""))
-        .font(.caption2.weight(.medium))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background {
-            Capsule()
-                .fill(Color.orange)
-        }
 }
 
 func importContactHasAvatar(_ contact: CNContact) -> Bool {
@@ -169,15 +133,14 @@ func importContactHasAvatar(_ contact: CNContact) -> Bool {
 
 private extension CNContact {
     var importDisplayName: String {
-        let name = [givenName, familyName]
+        let name = [safeGivenName, safeFamilyName]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
 
-        let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) &&
-            organizationName.isEmpty == false
+        let hasOrganization = safeOrganizationName.isEmpty == false
 
         if hasOrganization {
-            return organizationName
+            return safeOrganizationName
         }
 
         if name.isEmpty == false {
@@ -192,11 +155,10 @@ private extension CNContact {
     }
 
     var importSecondaryName: String? {
-        let name = [givenName, familyName]
+        let name = [safeGivenName, safeFamilyName]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
-        let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) &&
-            organizationName.isEmpty == false
+        let hasOrganization = safeOrganizationName.isEmpty == false
 
         guard hasOrganization, name.isEmpty == false else {
             return nil

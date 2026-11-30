@@ -5,18 +5,27 @@ struct ImportContactsPreviewSection: View {
     var viewModel: ImportAvatarsViewModel
     @Binding var expandedContactIds: Set<String>
     @Binding var showingAllContactsSheet: Bool
+    var zoomNamespace: Namespace.ID? = nil
 
     private var contactsWithoutAvatars: [CNContact] {
         viewModel.contacts.filter { importContactHasAvatar($0) == false }
     }
 
-    private var contactsWithAvatarsCount: Int {
-        max(viewModel.contacts.count - contactsWithoutAvatars.count, 0)
-    }
-
     var body: some View {
-        VStack(spacing: 18) {
-            header
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitleHeader(NSLocalizedString("Contact Preview", comment: "")) {
+                if viewModel.contacts.isEmpty == false {
+                    Button {
+                        HapticManager.light()
+                        Task { try? await viewModel.loadContacts(forceReload: true) }
+                    } label: {
+                        Label(NSLocalizedString("Refresh", comment: ""), systemImage: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                }
+            }
 
             if viewModel.isLoadingContacts {
                 loadingPanel
@@ -29,62 +38,23 @@ struct ImportContactsPreviewSection: View {
                 )
             } else {
                 previewPanel
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(NSLocalizedString("Contact Preview", comment: ""))
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                Text(NSLocalizedString("Review the contacts that still need avatars before you commit the import flow.", comment: ""))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-
-            if viewModel.contacts.isEmpty == false {
-                Button {
-                    Task {
-                        try? await viewModel.loadContacts(forceReload: true)
-                    }
-                } label: {
-                    Label(NSLocalizedString("Refresh", comment: ""), systemImage: "arrow.clockwise")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.primary)
-                .glassCapsule(interactive: true)
+                    .zoomTransitionSource(id: "allContactsPreviewCard", in: zoomNamespace)
             }
         }
     }
 
     private var loadingPanel: some View {
-        ImportSubpanel(tint: .blue) {
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle()
-                        .frame(width: 52, height: 52)
-                        .glassCapsule()
+        ImportSubpanel {
+            HStack(spacing: 14) {
+                ProgressView()
+                    .controlSize(.regular)
 
-                    ProgressView()
-                        .tint(.blue)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(NSLocalizedString("Loading contacts...", comment: ""))
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.semibold))
 
                     Text(NSLocalizedString("Checking your address book and finding contacts that still need avatars.", comment: ""))
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -92,24 +62,23 @@ struct ImportContactsPreviewSection: View {
     }
 
     private var previewPanel: some View {
-        ImportSubpanel(tint: contactsWithoutAvatars.isEmpty ? .green : .orange) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
+        ImportSubpanel {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(
                             contactsWithoutAvatars.isEmpty
                                 ? NSLocalizedString("All Set", comment: "")
                                 : NSLocalizedString("Pending Contacts", comment: "")
                         )
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .font(.headline)
 
                         Text(
                             contactsWithoutAvatars.isEmpty
                                 ? NSLocalizedString("Every loaded contact already has an avatar, so you can switch modes or refresh anytime.", comment: "")
                                 : NSLocalizedString("These contacts will be affected by the next import, so you can inspect a few before continuing.", comment: "")
                         )
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -117,17 +86,18 @@ struct ImportContactsPreviewSection: View {
                     Spacer(minLength: 0)
 
                     if contactsWithoutAvatars.isEmpty == false {
-                        ImportStatusChip(
-                            title: NSLocalizedString("Previewing", comment: ""),
-                            value: "\(min(contactsWithoutAvatars.count, 5))",
-                            systemImage: "eye.fill",
-                            tint: .orange
-                        )
+                        Text("\(contactsWithoutAvatars.count)")
+                            .font(.subheadline.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.orange.opacity(0.14), in: Capsule())
                     }
                 }
 
                 if contactsWithoutAvatars.isEmpty == false {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         ForEach(Array(contactsWithoutAvatars.prefix(5)), id: \.identifier) { contact in
                             ExpandableImportContactRow(
                                 contact: contact,
@@ -138,6 +108,7 @@ struct ImportContactsPreviewSection: View {
 
                     if contactsWithoutAvatars.count > 5 {
                         Button {
+                            HapticManager.light()
                             showingAllContactsSheet = true
                         } label: {
                             Label(
@@ -148,15 +119,15 @@ struct ImportContactsPreviewSection: View {
                                 systemImage: "list.bullet.rectangle.portrait"
                             )
                             .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                            .padding(.vertical, 8)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.primary)
-                        .glassCapsule(interactive: true)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                     }
                 } else {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.title3)
                             .foregroundStyle(.green)
@@ -166,27 +137,13 @@ struct ImportContactsPreviewSection: View {
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 16)
+                    .padding(14)
                     .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.green.opacity(0.12), Color.clear, Color.white.opacity(0.03)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                        Color.green.opacity(0.1),
+                        in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
                     )
-                    .glassCard(cornerRadius: 20)
                 }
             }
-        }
-        .sheet(isPresented: $showingAllContactsSheet) {
-            ImportAllContactsSheet(
-                contacts: viewModel.contacts,
-                initialFilter: .withoutAvatar
-            )
         }
     }
 

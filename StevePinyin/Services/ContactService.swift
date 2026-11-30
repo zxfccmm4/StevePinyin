@@ -139,12 +139,13 @@ actor ContactService: ContactServing {
             let contacts = try store.unifiedContacts(matching: predicate, keysToFetch: keys)
 
             var contactsByIdentifier = Dictionary(
-                uniqueKeysWithValues: contacts.compactMap { contact -> (String, CNContact)? in
+                contacts.compactMap { contact -> (String, CNContact)? in
                     guard requestedIdentifierSet.contains(contact.identifier) else {
                         return nil
                     }
                     return (contact.identifier, contact)
-                }
+                },
+                uniquingKeysWith: { first, _ in first }
             )
 
             let missingIdentifiers = identifiers.filter { contactsByIdentifier[$0] == nil }

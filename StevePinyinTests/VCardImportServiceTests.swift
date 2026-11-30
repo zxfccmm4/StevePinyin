@@ -1,0 +1,263 @@
+@preconcurrency import Contacts
+import Foundation
+import Testing
+@testable import StevePinyin
+
+private final class MockVCardContactStore: VCardContactStoring, @unchecked Sendable {
+    var authStatus: CNAuthorizationStatus = .authorized
+    var defaultContainerID: String
+    var containerList: [VCardContainerDescriptor]
+    var groupsByContainer: [String: [CNGroup]]
+    var membersByGroupID: [String: [CNContact]]
+    var readOnlyGroupContainerIDs: Set<String>
+    var readOnlyContactContainerIDs: Set<String>
+    var readOnlyDeleteGroupIDs: Set<String>
+
+    private(set) var addedBatches: [(containerID: String?, groupName: String?, count: Int)] = []
+    private(set) var createdGroups: [(containerID: String?, name: String)] = []
+    private(set) var deletedGroupIDs: [String] = []
+
+    init(
+        defaultContainerID: String,
+        containers: [VCardContainerDescriptor],
+        groupsByContainer: [String: [CNGroup]] = [:],
+        membersByGroupID: [String: [CNContact]] = [:],
+        readOnlyGroupContainerIDs: Set<String> = [],
+        readOnlyContactContainerIDs: Set<String> = [],
+        readOnlyDeleteGroupIDs: Set<String> = []
+    ) {
+        self.defaultContainerID = defaultContainerID
+        self.containerList = containers
+        self.groupsByContainer = groupsByContainer
+        self.membersByGroupID = membersByGroupID
+        self.readOnlyGroupContainerIDs = readOnlyGroupContainerIDs
+        self.readOnlyContactContainerIDs = readOnlyContactContainerIDs
+        self.readOnlyDeleteGroupIDs = readOnlyDeleteGroupIDs
+    }
+
+    private func readOnlyError() -> NSError {
+        NSError(
+            domain: CNErrorDomain,
+            code: CNError.Code.parentContainerNotWritable.rawValue,
+            userInfo: [NSLocalizedDescriptionKey: "Container is read-only"]
+        )
+    }
+
+    func authorizationStatus() -> CNAuthorizationStatus {
+        authStatus
+    }
+
+    func requestAccess() async throws -> Bool {
+        authStatus.allowsContactDataAccess
+    }
+
+    func defaultContainerIdentifier() -> String {
+        defaultContainerID
+    }
+
+    func containers() throws -> [VCardContainerDescriptor] {
+        containerList
+    }
+
+    func groups(inContainerWithIdentifier containerIdentifier: String) throws -> [CNGroup] {
+        groupsByContainer[containerIdentifier] ?? []
+    }
+
+    func createGroup(named name: String, inContainerWithIdentifier containerIdentifier: String?) throws -> CNGroup {
+        let effectiveID = containerIdentifier ?? defaultContainerID
+        if readOnlyGroupContainerIDs.contains(effectiveID) || (containerIdentifier == nil && readOnlyGroupContainerIDs.contains("__nil__")) {
+            throw readOnlyError()
+        }
+
+        let group = CNMutableGroup()
+        group.name = name
+        let immutable = group.copy() as? CNGroup ?? group
+        groupsByContainer[effectiveID, default: []].append(immutable)
+        createdGroups.append((containerID: containerIdentifier, name: name))
+        return immutable
+    }
+
+    func addContacts(
+        _ contacts: [CNContact],
+        toContainerWithIdentifier containerIdentifier: String?,
+        group: CNGroup?
+    ) throws {
+        let effectiveID = containerIdentifier ?? defaultContainerID
+        if readOnlyContactContainerIDs.contains(effectiveID) || (containerIdentifier == nil && readOnlyContactContainerIDs.contains("__nil__")) {
+            throw readOnlyError()
+        }
+
+        if group != nil, readOnlyGroupContainerIDs.contains(effectiveID) {
+            throw readOnlyError()
+        }
+
+        addedBatches.append((containerID: containerIdentifier, groupName: group?.name, count: contacts.count))
+    }
+
+    func enumerateContacts(keysToFetch: [CNKeyDescriptor], usingBlock block: (CNContact) -> Void) throws {}
+
+    func unifiedContacts(inGroupWithIdentifier groupIdentifier: String, keysToFetch: [CNKeyDescriptor]) throws -> [CNContact] {
+        membersByGroupID[groupIdentifier] ?? []
+    }
+
+    func deleteContacts(_ contacts: [CNContact], andGroup group: CNGroup?) throws {
+        if let group {
+            if readOnlyDeleteGroupIDs.contains(group.identifier) {
+                throw readOnlyError()
+            }
+            deletedGroupIDs.append(group.identifier)
+        }
+    }
+}
+
+@Suite("VCardImportService Read-Only Container Recovery Tests", .serialized)
+struct VCardImportServiceTests {
+    private static let sampleVCardData = """
+    BEGIN:VCARD\r
+    VERSION:3.0\r
+    FN;CHARSET=UTF-8:\r
+    N;CHARSET=UTF-8:;;;;\r
+    TEL;TYPE=CELL:10086\r
+    ORG;CHARSET=UTF-8:中国移动\r
+    END:VCARD\r
+    BEGIN:VCARD\r
+    VERSION:3.0\r
+    FN;CHARSET=UTF-8:\r
+    N;CHARSET=UTF-8:;;;;\r
+    TEL;TYPE=CELL:10010\r
+    ORG;CHARSET=UTF-8:中国联通\r
+    END:VCARD\r
+    """.data(using: .utf8)!
+
+    @Test("默认容器只读（CNError 207）时自动切换到可写 iCloud / 本地容器并写入同一容器的分组")
+    func fallsBackFromReadOnlyDefaultContainerToWritableContainer() async throws {
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "exchange-default",
+            containers: [
+                VCardContainerDescriptor(identifier: "exchange-default", name: "Work Exchange", type: .exchange),
+                VCardContainerDescriptor(identifier: "icloud-card", name: "Card", type: .cardDAV),
+                VCardContainerDescriptor(identifier: "local-phone", name: "On My iPhone", type: .local),
+            ],
+            readOnlyGroupContainerIDs: ["exchange-default"],
+            readOnlyContactContainerIDs: ["exchange-default"]
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let outcome = try await service.importContactsDetailed(from: Self.sampleVCardData)
+
+        #expect(outcome.contacts.count == 2)
+        #expect(outcome.importedToGroup == true)
+        #expect(outcome.targetContainerIdentifier == "icloud-card")
+        #expect(mockStore.createdGroups.count == 1)
+        #expect(mockStore.createdGroups.first?.containerID == "icloud-card")
+        #expect(mockStore.addedBatches.count == 1)
+        #expect(mockStore.addedBatches.first?.containerID == "icloud-card")
+        #expect(mockStore.addedBatches.first?.groupName == VCardImportService.groupName)
+    }
+
+    @Test("已有黄页分组位于只读容器时，跳过只读分组并改在可写容器创建分组导入")
+    func skipsExistingGroupInReadOnlyContainer() async throws {
+        let readOnlyGroup = CNMutableGroup()
+        readOnlyGroup.name = VCardImportService.groupName
+
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "readonly-carddav",
+            containers: [
+                VCardContainerDescriptor(identifier: "readonly-carddav", name: "Subscribed", type: .cardDAV),
+                VCardContainerDescriptor(identifier: "local-phone", name: "On My iPhone", type: .local),
+            ],
+            groupsByContainer: ["readonly-carddav": [readOnlyGroup.copy() as! CNGroup]],
+            readOnlyGroupContainerIDs: ["readonly-carddav"],
+            readOnlyContactContainerIDs: ["readonly-carddav"]
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let outcome = try await service.importContactsDetailed(from: Self.sampleVCardData)
+
+        #expect(outcome.contacts.count == 2)
+        #expect(outcome.importedToGroup == true)
+        #expect(outcome.targetContainerIdentifier == "local-phone")
+        #expect(mockStore.addedBatches.first?.containerID == "local-phone")
+    }
+
+    @Test("账户支持写入联系人但不支持创建 CNGroup 时降级为直接导入联系人")
+    func fallsBackToUngroupedImportWhenGroupsUnsupported() async throws {
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "gmail-carddav",
+            containers: [
+                VCardContainerDescriptor(identifier: "gmail-carddav", name: "Gmail", type: .cardDAV),
+            ],
+            readOnlyGroupContainerIDs: ["gmail-carddav", "__nil__"],
+            readOnlyContactContainerIDs: []
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let outcome = try await service.importContactsDetailed(from: Self.sampleVCardData)
+
+        #expect(outcome.contacts.count == 2)
+        #expect(outcome.importedToGroup == false)
+        #expect(outcome.targetContainerIdentifier == "gmail-carddav")
+        #expect(mockStore.addedBatches.first?.containerID == "gmail-carddav")
+        #expect(mockStore.addedBatches.first?.groupName == nil)
+    }
+
+    @Test("所有容器均只读时抛出明确的 noWritableContainer 错误")
+    func throwsNoWritableContainerWhenAllContainersReadOnly() async {
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "readonly-only",
+            containers: [
+                VCardContainerDescriptor(identifier: "readonly-only", name: "MDM ReadOnly", type: .exchange),
+            ],
+            readOnlyGroupContainerIDs: ["readonly-only", "__nil__"],
+            readOnlyContactContainerIDs: ["readonly-only", "__nil__"]
+        )
+
+        let service = VCardImportService(store: mockStore)
+
+        do {
+            _ = try await service.importContactsDetailed(from: Self.sampleVCardData)
+            Issue.record("Expected VCardImportError.noWritableContainer to be thrown")
+        } catch VCardImportError.noWritableContainer {
+            // Expected
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+    }
+
+    @Test("deleteVCardGroup 会跳过只读容器并删除可写容器中的黄页分组")
+    func deleteVCardGroupSkipsReadOnlyGroupAndDeletesWritableGroup() async throws {
+        let readOnlyGroup = CNMutableGroup()
+        readOnlyGroup.name = VCardImportService.groupName
+        let roImmutable = readOnlyGroup.copy() as! CNGroup
+
+        let writableGroup = CNMutableGroup()
+        writableGroup.name = VCardImportService.groupName
+        let rwImmutable = writableGroup.copy() as! CNGroup
+
+        let member = ContactFixtures.makeContact(familyName: "", givenName: "", organizationName: "中国移动")
+
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "readonly",
+            containers: [
+                VCardContainerDescriptor(identifier: "readonly", name: "ReadOnly", type: .exchange),
+                VCardContainerDescriptor(identifier: "icloud", name: "Card", type: .cardDAV),
+            ],
+            groupsByContainer: [
+                "readonly": [roImmutable],
+                "icloud": [rwImmutable],
+            ],
+            membersByGroupID: [
+                roImmutable.identifier: [],
+                rwImmutable.identifier: [member],
+            ],
+            readOnlyDeleteGroupIDs: [roImmutable.identifier]
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let result = try await service.deleteVCardGroup()
+
+        #expect(result.groupDeleted == true)
+        #expect(result.contactsDeleted == 1)
+        #expect(mockStore.deletedGroupIDs == [rwImmutable.identifier])
+    }
+}

@@ -10,11 +10,11 @@ import Foundation
 
 // MARK: - 检查重复联系人 Intent
 struct CheckDuplicateContactsIntent: AppIntent {
-    static let title: LocalizedStringResource = "检查重复联系人"
-    static let description = IntentDescription("检查通讯录中的重复联系人，并打开 App 查看结果。")
+    static let title: LocalizedStringResource = "intent_check_duplicates_title"
+    static let description = IntentDescription("intent_check_duplicates_description")
     static let openAppWhenRun = true
 
-    @Parameter(title: "检测范围")
+    @Parameter(title: "intent_check_duplicates_param_scope")
     var scope: DuplicateDetectionScopeIntentValue
 
     init() {}

@@ -2,74 +2,48 @@ import SwiftUI
 
 struct DetectionProgressView: View {
     let progress: Float
-    @State private var isPulsing = false
 
     var body: some View {
-        GlassSectionCard(cornerRadius: 28, padding: 32, tint: .orange) {
-            VStack(spacing: 26) {
+        GlassSectionCard(cornerRadius: 26, padding: 28) {
+            VStack(spacing: 24) {
                 ZStack {
                     Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [.orange.opacity(0.22), .clear],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: 110
-                            )
-                        )
-                        .frame(width: 190, height: 190)
-                        .scaleEffect(isPulsing ? 1.15 : 0.92)
-                        .animation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: isPulsing)
-
-                    Circle()
-                        .stroke(Color.orange.opacity(0.16), lineWidth: 12)
-                        .frame(width: 136, height: 136)
+                        .stroke(Color(.quaternarySystemFill), lineWidth: 12)
+                        .frame(width: 132, height: 132)
 
                     Circle()
                         .trim(from: 0, to: CGFloat(progress))
                         .stroke(
-                            LinearGradient(
-                                colors: [.orange, .red],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
+                            Color.orange.gradient,
                             style: StrokeStyle(lineWidth: 12, lineCap: .round)
                         )
-                        .frame(width: 136, height: 136)
+                        .frame(width: 132, height: 132)
                         .rotationEffect(.degrees(-90))
-                        .animation(.spring(response: 0.45), value: progress)
+                        .animation(.snappy(duration: 0.3), value: progress)
 
-                    VStack(spacing: 4) {
+                    VStack(spacing: 2) {
                         Text("\(Int((progress * 100).rounded()))%")
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [.orange, .red],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .font(.title.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
 
                         Text(NSLocalizedString("Detecting", comment: ""))
-                            .font(.system(.caption, design: .rounded, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     Text(NSLocalizedString("Detecting Duplicate Contacts", comment: ""))
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .font(.headline)
 
                     Text(NSLocalizedString("Please wait while we scan your contacts for duplicates", comment: ""))
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
-            .onAppear {
-                isPulsing = true
-            }
         }
     }
 }
@@ -79,21 +53,23 @@ struct DuplicateDeletingOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.35)
+            Color.black.opacity(0.28)
                 .ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            VStack(spacing: 18) {
                 ProgressView()
                     .controlSize(.large)
                     .tint(.red)
 
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     Text(NSLocalizedString("Deleting...", comment: ""))
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
 
                     if !duplicateManager.currentDeletingContact.isEmpty {
                         Text(duplicateManager.currentDeletingContact)
-                            .font(.system(.subheadline, design: .rounded, weight: .medium))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
 
@@ -103,19 +79,19 @@ struct DuplicateDeletingOverlay: View {
                                 duplicateManager.currentDeletingIndex,
                                 duplicateManager.totalContactsToDelete
                             ))
-                            .font(.system(.caption, design: .rounded))
+                            .font(.caption)
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                         }
                     } else {
                         Text(NSLocalizedString("This may take a moment", comment: ""))
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if duplicateManager.deleteProgress > 0 {
-                    ProgressView(value: Double(duplicateManager.deleteProgress), total: 1.0)
-                        .tint(.red)
+                    ImportProgressBar(value: Double(duplicateManager.deleteProgress), tint: .red)
                         .frame(width: 220)
                 }
 
@@ -123,10 +99,11 @@ struct DuplicateDeletingOverlay: View {
                     duplicateManager.cancelDeletion()
                 }
                 .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
             }
-            .padding(28)
+            .padding(26)
             .frame(maxWidth: 300)
-            .glassCard(cornerRadius: 24, tint: .red)
+            .glassCard(cornerRadius: 28)
         }
         .transition(.opacity.animation(.easeInOut(duration: 0.2)))
     }

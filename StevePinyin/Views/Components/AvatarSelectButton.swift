@@ -1,64 +1,45 @@
 import SwiftUI
 
-/// 头像选择按钮
-/// 显示头像和名称，支持选中状态
+/// Concentric avatar choice cell for Single Avatar mode.
 struct ImportAvatarSelectButton: View {
     let icon: AvatarIcon
     let isSelected: Bool
     let onSelect: () -> Void
-    
+
     var body: some View {
         Button(action: onSelect) {
-            VStack(spacing: 10) {
-                ImportAvatarImage(icon: icon, size: 60)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(isSelected ? Color.cyan : Color.clear, lineWidth: 2.5)
-                    )
-                    .overlay(
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [.cyan, .blue],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 26, height: 26)
-                            .overlay(
-                                Image(systemName: "checkmark")
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.white)
-                            )
-                            .opacity(isSelected ? 1 : 0)
-                            .offset(x: 20, y: 20)
-                    )
-                
+            VStack(spacing: 8) {
+                ZStack(alignment: .bottomTrailing) {
+                    ImportAvatarImage(icon: icon, size: 58)
+                        .overlay(
+                            Circle()
+                                .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 2.5)
+                        )
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.subheadline)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, Color.accentColor)
+                            .offset(x: 2, y: 2)
+                    }
+                }
+
                 Text(icon.name)
-                    .font(.caption)
-                    .foregroundStyle(.primary)
+                    .font(.caption.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Color.accentColor : .primary)
                     .lineLimit(1)
-                    .frame(maxWidth: 74)
+                    .frame(width: 72)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: isSelected
-                                ? [Color.cyan.opacity(0.14), Color.clear, Color.blue.opacity(0.08)]
-                                : [Color.white.opacity(0.06), Color.clear, Color.white.opacity(0.02)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                isSelected ? Color.accentColor.opacity(0.12) : Color(.tertiarySystemGroupedBackground),
+                in: ConcentricRectangle(corners: .concentric(minimum: 16), isUniform: true)
             )
         }
-        .buttonStyle(.plain)
-        .glassCard(cornerRadius: 22, interactive: true)
-        .scaleEffect(isSelected ? 1.02 : 1.0)
-        .animation(.spring(response: 0.32, dampingFraction: 0.72), value: isSelected)
+        .buttonStyle(TactileSurfaceButtonStyle())
+        .animation(.snappy(duration: 0.2), value: isSelected)
     }
 }
 

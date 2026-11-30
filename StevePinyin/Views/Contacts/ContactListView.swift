@@ -5,9 +5,13 @@ import UIKit
 struct ContactListView: View {
     @Binding var processedContacts: [ContactResult]
     @Binding var searchText: String
+    @Namespace private var zoomNamespace
 
     private var processedContactIndices: [String: Int] {
-        Dictionary(uniqueKeysWithValues: processedContacts.enumerated().map { ($1.id, $0) })
+        Dictionary(
+            processedContacts.enumerated().map { ($1.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     var filteredContacts: [ContactResult] {
@@ -25,9 +29,11 @@ struct ContactListView: View {
                             contact: $processedContacts[index],
                             processedContacts: $processedContacts
                         )
+                        .zoomTransitionDestination(sourceID: contact.id, in: zoomNamespace)
                     } label: {
                         ContactRow(contact: contact)
                     }
+                    .zoomTransitionSource(id: contact.id, in: zoomNamespace)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button {
                             let valueToCopy = contact.company.isEmpty ? contact.pinyin : contact.companyPinyin
@@ -42,10 +48,10 @@ struct ContactListView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(AmbientGlassBackdrop())
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .swipeActionsContainer()
         .navigationTitle(NSLocalizedString("Contact List", comment: ""))
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $searchText,
             placement: .automatic,
@@ -72,21 +78,21 @@ private struct ContactRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             AvatarThumbnailView(
                 source: .contact(contact.contact, fallbackText: primaryTitle),
-                size: 44,
+                size: 42,
                 tint: .blue
             )
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(primaryTitle)
-                    .font(.system(.body, design: .rounded, weight: .semibold))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
 
                 if !primaryPinyin.isEmpty {
                     Text(primaryPinyin)
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.subheadline)
                         .foregroundStyle(.blue)
                 }
 
@@ -97,6 +103,6 @@ private struct ContactRow: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 }

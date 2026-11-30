@@ -1,12 +1,11 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @AppStorage("lastVersionPrompt") private var lastVersionPrompt: String = ""
-    @State private var showWhatsNew = false
     @Binding var selectedTab: Int
     @State private var showingDuplicateDetectionFromIntent = false
     @State private var intentRouter = IntentRouter.shared
     @State private var batchCoordinator = BatchTaskCoordinator.shared
+    @State private var whatsNewCoordinator = WhatsNewCoordinator.shared
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -18,15 +17,18 @@ struct MainTabView: View {
                 ImportAvatarsView()
             }
 
-            Tab(String(localized: "tab_about"), systemImage: "slider.horizontal.3", value: 2) {
+            Tab(String(localized: "tab_about"), systemImage: "gearshape", value: 2) {
                 NavigationStack {
-                    AboutView()
+                    AboutView {
+                        whatsNewCoordinator.presentManually()
+                    }
                 }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .defaultTabBarPlacement(.tabBar)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tint(.blue)
         .tabViewBottomAccessory(isEnabled: batchCoordinator.activeTask != nil) {
             if let task = batchCoordinator.activeTask {
                 BatchProgressAccessoryBar(
@@ -36,10 +38,37 @@ struct MainTabView: View {
                 )
             }
         }
-        .sheet(isPresented: $showWhatsNew) {
-            WhatsNewView()
+        .sheet(
+            isPresented: $whatsNewCoordinator.isPresented,
+            onDismiss: {
+                whatsNewCoordinator.handleSheetDismissed()
+            }
+        ) {
+            WhatsNewView(
+                release: whatsNewCoordinator.activeRelease,
+                displayVersion: whatsNewCoordinator.activeDisplayVersion,
+                features: whatsNewCoordinator.activeFeatures,
+                presentationMode: whatsNewCoordinator.presentationMode,
+                onContinue: {
+                    whatsNewCoordinator.dismissByUser()
+                },
+                onClose: {
+                    whatsNewCoordinator.dismissByUser()
+                }
+            )
         }
-        .fullScreenCover(isPresented: $showingDuplicateDetectionFromIntent) {
+        .fullScreenCover(
+            isPresented: $showingDuplicateDetectionFromIntent,
+            onDismiss: {
+                Task {
+                    await whatsNewCoordinator.evaluateAutomaticPresentation(
+                        isOnboardingCompleted: true,
+                        isBlockedByModal: false,
+                        afterTransition: true
+                    )
+                }
+            }
+        ) {
             NavigationStack {
                 DuplicateDetectionView(showsDismissButton: true)
             }
@@ -49,7 +78,10 @@ struct MainTabView: View {
                 await Task.yield()
                 handleNavigation(target: target)
             } else {
-                checkAndShowWhatsNew()
+                await whatsNewCoordinator.evaluateAutomaticPresentation(
+                    isOnboardingCompleted: true,
+                    isBlockedByModal: showingDuplicateDetectionFromIntent
+                )
             }
         }
         .onChange(of: intentRouter.navigationTarget) { _, target in
@@ -65,20 +97,20 @@ struct MainTabView: View {
             selectedTab = 1
             PerformanceMonitor.shared.record(
                 title: "IntentNavigation",
-                detail: "切换至头像导入工作台"
+                detail: String(localized: "perf_nav_import_avatars")
             )
 
         case .matchResults:
             selectedTab = 1
             PerformanceMonitor.shared.record(
                 title: "IntentNavigation",
-                detail: "切换至头像匹配结果"
+                detail: String(localized: "perf_nav_match_results")
             )
 
         case .duplicateContacts(let duplicates):
             selectedTab = 0
-            if showWhatsNew {
-                showWhatsNew = false
+            if whatsNewCoordinator.isPresented {
+                whatsNewCoordinator.suspendForHigherPriorityFlow()
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(350))
                     showingDuplicateDetectionFromIntent = true
@@ -91,33 +123,25 @@ struct MainTabView: View {
             }
             PerformanceMonitor.shared.record(
                 title: "IntentNavigation",
-                detail: "显示重复联系人: \(duplicates.count) 组"
+                detail: String(format: String(localized: "perf_nav_duplicate_contacts"), duplicates.count)
             )
 
         case .searchContacts(let query):
             selectedTab = 0
             PerformanceMonitor.shared.record(
                 title: "IntentNavigation",
-                detail: "应用内搜索联系人: \(query)"
+                detail: String(format: String(localized: "perf_nav_search_contacts"), query)
             )
 
         case .settings:
             selectedTab = 2
             PerformanceMonitor.shared.record(
                 title: "IntentNavigation",
-                detail: "切换至设置与关于"
+                detail: String(localized: "perf_nav_settings")
             )
         }
 
         intentRouter.clearNavigation()
-    }
-
-    private func checkAndShowWhatsNew() {
-        let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        if !currentVersion.isEmpty, lastVersionPrompt != currentVersion {
-            lastVersionPrompt = currentVersion
-            showWhatsNew = true
-        }
     }
 }
 
@@ -138,22 +162,24 @@ private struct BatchProgressAccessoryBar: View {
                 .progressViewStyle(.circular)
                 .controlSize(.small)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(task.title)
-                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .lineLimit(1)
 
                     if task.totalCount > 0 {
                         Text(task.percentageText)
-                            .font(.system(.caption2, design: .rounded, weight: .bold))
+                            .font(.caption2.weight(.semibold))
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if !task.subtitle.isEmpty {
                     Text(rateFormattedSubtitle)
-                        .font(.system(.caption2, design: .rounded))
+                        .font(.caption2)
+                        .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -165,6 +191,7 @@ private struct BatchProgressAccessoryBar: View {
                 Button(NSLocalizedString("Cancel", comment: ""), action: onCancel)
                     .font(.caption.weight(.semibold))
                     .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
             }
         }
         .padding(.horizontal, 14)

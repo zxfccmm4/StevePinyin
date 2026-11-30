@@ -14,7 +14,9 @@ struct AvatarImportResult {
 }
 
 final class ContactAvatarImportUseCase {
-    private static let writeBatchSize = 200
+    // Keep image-bearing CNSaveRequest payloads bounded to avoid XPC/memory spikes on large imports.
+    private static let writeBatchSize = 20
+    private static let maxConcurrentDownloads = 6
 
     private struct PendingImportUpdate {
         let contactName: String
@@ -159,14 +161,14 @@ final class ContactAvatarImportUseCase {
     }
 
     static func getContactDisplayName(_ contact: CNContact) -> String {
-        let name = [contact.givenName, contact.familyName]
+        let name = [contact.safeGivenName, contact.safeFamilyName]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
 
-        let hasOrganization = contact.isKeyAvailable(CNContactOrganizationNameKey) && !contact.organizationName.isEmpty
+        let hasOrganization = contact.safeOrganizationName.isEmpty == false
 
         if hasOrganization {
-            return contact.organizationName
+            return contact.safeOrganizationName
         } else if !name.isEmpty {
             return name
         } else {
@@ -259,7 +261,12 @@ final class ContactAvatarImportUseCase {
         guard uniqueIcons.isEmpty == false else { return [:] }
 
         return await withTaskGroup(of: (Icon, Result<Data, Error>).self) { group in
-            for icon in uniqueIcons {
+            var nextIndex = 0
+            let initialBatchCount = min(Self.maxConcurrentDownloads, uniqueIcons.count)
+
+            while nextIndex < initialBatchCount {
+                let icon = uniqueIcons[nextIndex]
+                nextIndex += 1
                 group.addTask { [imageDataResolver] in
                     do {
                         return (icon, .success(try await imageDataResolver.imageData(for: icon)))
@@ -270,8 +277,21 @@ final class ContactAvatarImportUseCase {
             }
 
             var resolvedData: [Icon: Result<Data, Error>] = [:]
+            resolvedData.reserveCapacity(uniqueIcons.count)
+
             for await (icon, result) in group {
                 resolvedData[icon] = result
+                if nextIndex < uniqueIcons.count, Task.isCancelled == false {
+                    let nextIcon = uniqueIcons[nextIndex]
+                    nextIndex += 1
+                    group.addTask { [imageDataResolver] in
+                        do {
+                            return (nextIcon, .success(try await imageDataResolver.imageData(for: nextIcon)))
+                        } catch {
+                            return (nextIcon, .failure(error))
+                        }
+                    }
+                }
             }
             return resolvedData
         }

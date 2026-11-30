@@ -9,7 +9,7 @@ extension String {
     }
 
     func localizedFormat(_ arguments: CVarArg...) -> String {
-        String(format: NSLocalizedString(self, comment: ""), arguments)
+        String(format: NSLocalizedString(self, comment: ""), arguments: arguments)
     }
 }
 
@@ -23,52 +23,52 @@ struct ImportVCardView: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 16) {
-                VStack(spacing: 18) {
-                    Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                        GridRow {
-                            GlassActionTile(
-                                title: NSLocalizedString("China Yellow Pages", comment: ""),
-                                subtitle: "公共服务黄页",
-                                systemImage: "phone.circle.fill",
-                                tint: .orange
-                            ) {
-                                HapticManager.medium()
-                                Task { await viewModel.importChinaYellowPages() }
-                            }
-
-                            GlassActionTile(
-                                title: NSLocalizedString("From File", comment: ""),
-                                subtitle: "本地 .vcf 文件",
-                                systemImage: "doc.circle.fill",
-                                tint: .purple
-                            ) {
-                                HapticManager.medium()
-                                viewModel.presentFilePicker()
-                            }
-                        }
-                    }
-
-                    GlassSectionCard(cornerRadius: 22, padding: 14, tint: .cyan) {
-                        GlassRowButton(
-                            title: NSLocalizedString("From URL", comment: ""),
-                            subtitle: "从在线 URL 下载导入 vCard",
-                            systemImage: "link.circle.fill",
-                            tint: .cyan
+            VStack(alignment: .leading, spacing: 20) {
+                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow {
+                        GlassActionTile(
+                            title: NSLocalizedString("China Yellow Pages", comment: ""),
+                            subtitle: String(localized: "vcard_yellow_pages_tile_subtitle"),
+                            systemImage: "phone.circle.fill",
+                            tint: .orange
                         ) {
                             HapticManager.medium()
-                            viewModel.presentURLInput()
+                            Task { await viewModel.importChinaYellowPages() }
+                        }
+
+                        GlassActionTile(
+                            title: NSLocalizedString("From File", comment: ""),
+                            subtitle: String(localized: "vcard_from_file_tile_subtitle"),
+                            systemImage: "doc.circle.fill",
+                            tint: .purple
+                        ) {
+                            HapticManager.medium()
+                            viewModel.presentFilePicker()
                         }
                     }
+                }
 
-                    if !viewModel.importedContacts.isEmpty {
-                        ImportResultsSection(contacts: viewModel.importedContacts)
+                GlassSectionCard(cornerRadius: 24, padding: 14) {
+                    GlassRowButton(
+                        title: NSLocalizedString("From URL", comment: ""),
+                        subtitle: String(localized: "vcard_from_url_row_subtitle"),
+                        systemImage: "link.circle.fill",
+                        tint: .cyan
+                    ) {
+                        HapticManager.medium()
+                        viewModel.presentURLInput()
                     }
                 }
-                .padding(16)
+
+                if !viewModel.importedContacts.isEmpty {
+                    ImportResultsSection(contacts: viewModel.importedContacts)
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
         .navigationTitle(NSLocalizedString("Import vCards", comment: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -107,6 +107,9 @@ struct ImportVCardView: View {
             isPresented: $viewModel.showURLInputAlert
         ) {
             TextField(NSLocalizedString("Enter vCards URL", comment: ""), text: $viewModel.urlString)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             Button(NSLocalizedString("Import", comment: "")) {
                 Task { await viewModel.importFromEnteredURL() }
             }
@@ -119,30 +122,19 @@ private struct ImportResultsSection: View {
     let contacts: [CNContact]
 
     var body: some View {
-        GlassSectionCard(cornerRadius: 24) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Imported Contacts".localized)
-                            .font(.system(.headline, design: .rounded, weight: .bold))
-                        Text(
-                            String(
-                                format: NSLocalizedString("Successfully imported %d contacts", comment: ""),
-                                contacts.count
-                            )
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text("\(contacts.count)")
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.14), in: Capsule())
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitleHeader("Imported Contacts".localized) {
+                Text("\(contacts.count)")
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.blue.opacity(0.12), in: Capsule())
+            }
 
-                LazyVStack(spacing: 10) {
+            GlassSectionCard(cornerRadius: 24, padding: 14) {
+                LazyVStack(spacing: 8) {
                     ForEach(contacts, id: \.stableIdentifier) { contact in
                         ImportedVCardContactRow(contact: contact)
                     }
@@ -157,57 +149,67 @@ private struct ImportedVCardContactRow: View {
     @State private var isExpanded = false
 
     private var titleText: String {
-        if !contact.organizationName.isEmpty {
-            return contact.organizationName
+        if !contact.safeOrganizationName.isEmpty {
+            return contact.safeOrganizationName
         }
-        let fullName = "\(contact.familyName)\(contact.givenName)".trimmingCharacters(in: .whitespaces)
+        let fullName = "\(contact.safeFamilyName)\(contact.safeGivenName)".trimmingCharacters(in: .whitespaces)
         return fullName.isEmpty ? NSLocalizedString("Unknown Contact", comment: "") : fullName
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.snappy) {
+                withAnimation(.snappy(duration: 0.24)) {
                     isExpanded.toggle()
                 }
             } label: {
                 HStack(spacing: 12) {
                     AvatarThumbnailView(
                         source: .contact(contact, fallbackText: titleText),
-                        size: 44,
+                        size: 40,
                         tint: .blue
                     )
+
                     Text(titleText)
-                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
+
                     Spacer()
+
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactileRowButtonStyle())
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(contact.phoneNumbers, id: \.identifier) { phone in
-                        Label(phone.value.stringValue, systemImage: "phone.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    if contact.isKeyAvailable(CNContactPhoneNumbersKey) {
+                        ForEach(contact.phoneNumbers, id: \.identifier) { phone in
+                            Label(phone.value.stringValue, systemImage: "phone.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    ForEach(contact.urlAddresses, id: \.identifier) { url in
-                        Label(url.value as String, systemImage: "link")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    if contact.isKeyAvailable(CNContactUrlAddressesKey) {
+                        ForEach(contact.urlAddresses, id: \.identifier) { url in
+                            Label(url.value as String, systemImage: "link")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
-                .padding(.leading, 56)
+                .padding(.leading, 52)
             }
         }
         .padding(12)
-        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(
+            Color(.tertiarySystemGroupedBackground),
+            in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
+        )
     }
 }
 

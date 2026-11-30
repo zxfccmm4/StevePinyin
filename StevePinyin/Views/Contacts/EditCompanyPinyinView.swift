@@ -17,44 +17,27 @@ struct EditCompanyPinyinView: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 12) {
                         AvatarThumbnailView(
                             source: .contact(contact.contact, fallbackText: contact.company),
-                            size: 56,
+                            size: 48,
                             tint: .blue
                         )
                         Text(contact.company)
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.headline)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 2)
                 }
 
-                Section(NSLocalizedString("Edit Company Pinyin", comment: "")) {
+                Section {
                     TextField(NSLocalizedString("Enter company pinyin here", comment: ""), text: $pinyin)
                         .focused($isFocused)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
-                }
-
-                Section {
+                } header: {
+                    Text(NSLocalizedString("Edit Company Pinyin", comment: ""))
+                } footer: {
                     Text(NSLocalizedString("Enter the company pinyin for better sorting and searching experience", comment: ""))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section {
-                    Button {
-                        HapticManager.medium()
-                        let updated = pinyin
-                        dismiss()
-                        onSave(updated)
-                    } label: {
-                        Label(NSLocalizedString("Save Changes", comment: ""), systemImage: "checkmark.circle.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(pinyin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .navigationTitle(NSLocalizedString("Edit Company Pinyin", comment: ""))
@@ -63,8 +46,20 @@ struct EditCompanyPinyinView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(NSLocalizedString("Cancel", comment: "")) { dismiss() }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(NSLocalizedString("Save Changes", comment: "")) {
+                        HapticManager.medium()
+                        let updated = pinyin
+                        dismiss()
+                        onSave(updated)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(pinyin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
             .onAppear { isFocused = true }
         }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }

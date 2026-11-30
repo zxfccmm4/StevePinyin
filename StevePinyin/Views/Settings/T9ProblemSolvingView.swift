@@ -6,19 +6,16 @@ struct T9ProblemSolvingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                GlassEffectContainer(spacing: 18) {
-                    VStack(spacing: 18) {
-                        heroCard
-                        issueCard
-                        screenshotCard
-                        stepsCard
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .padding(.bottom, 32)
+                VStack(alignment: .leading, spacing: 20) {
+                    introCard
+                    screenshotSection
+                    stepsSection
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 32)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(NSLocalizedString("T9 Help", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -26,121 +23,80 @@ struct T9ProblemSolvingView: View {
                     Button(NSLocalizedString("Done", comment: "")) {
                         dismiss()
                     }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                 }
             }
         }
     }
 
-    private var heroCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue.opacity(0.95), .cyan.opacity(0.45)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 72, height: 72)
-
-                    Image(systemName: "keyboard.fill")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(NSLocalizedString("T9 Search Problem Solving", comment: ""))
-                        .font(.system(.title2, design: .rounded, weight: .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(NSLocalizedString("After enabling T9 search, contact names may appear as initials instead of full names on the contact info page.", comment: ""))
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 8) {
-                GlassInfoChip(title: NSLocalizedString("T9 Help", comment: ""), systemImage: "keyboard.fill", tint: .blue)
-                GlassInfoChip(title: NSLocalizedString("Problem Description", comment: ""), systemImage: "exclamationmark.triangle.fill", tint: .orange)
-                GlassInfoChip(title: NSLocalizedString("Solution Steps", comment: ""), systemImage: "checkmark.circle.fill", tint: .green)
-            }
-        }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [.blue.opacity(0.18), .cyan.opacity(0.08), .white.opacity(0.04)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+    private var introCard: some View {
+        GlassSectionCard(cornerRadius: 24, padding: 18) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 14) {
+                    SystemIconBadge(
+                        systemImage: "keyboard",
+                        tint: .primary,
+                        size: 46,
+                        style: .monochrome
                     )
-                )
-        )
-        .glassCard(cornerRadius: 28, tint: .blue)
-    }
 
-    private var issueCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            T9SectionHeader(
-                title: NSLocalizedString("Problem Description", comment: ""),
-                systemImage: "exclamationmark.triangle.fill",
-                tint: .orange
-            )
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(NSLocalizedString("T9 Search Problem Solving", comment: ""))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
 
-            Text(NSLocalizedString("After enabling T9 search, contact names may appear as initials instead of full names on the contact info page.", comment: ""))
-                .font(.system(.body, design: .rounded))
-                .foregroundStyle(.secondary)
-                .lineSpacing(4)
+                        Text(NSLocalizedString("Problem Description", comment: ""))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(StudioPalette.accentCoralText)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+
+                Text(NSLocalizedString("After enabling T9 search, contact names may appear as initials instead of full names on the contact info page.", comment: ""))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .glassCard(cornerRadius: 26)
     }
 
-    private var screenshotCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            T9SectionHeader(
-                title: NSLocalizedString("T9 Help", comment: ""),
-                systemImage: "photo.on.rectangle.angled",
-                tint: .blue
-            )
+    private var screenshotSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(NSLocalizedString("T9 Help", comment: ""))
 
-            Image("StevePinyinT9")
-                .resizable()
-                .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(.white.opacity(0.2), lineWidth: 1)
-                )
+            GlassSectionCard(cornerRadius: 24, padding: 14) {
+                Image("StevePinyinT9")
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(ConcentricRectangle(corners: .concentric(minimum: 16), isUniform: true))
+                    .overlay {
+                        ConcentricRectangle(corners: .concentric(minimum: 16), isUniform: true)
+                            .stroke(StudioPalette.surfaceBorder, lineWidth: 0.5)
+                    }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .glassCard(cornerRadius: 26)
     }
 
-    private var stepsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            T9SectionHeader(
-                title: NSLocalizedString("Solution Steps", comment: ""),
-                systemImage: "checkmark.circle.fill",
-                tint: .green
-            )
+    private var stepsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(NSLocalizedString("Solution Steps", comment: ""))
 
-            VStack(spacing: 12) {
-                ForEach(Array(stepTexts.enumerated()), id: \.offset) { index, text in
-                    T9StepRow(index: index + 1, text: text)
+            GlassSectionCard(cornerRadius: 24, padding: 18) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(stepTexts.enumerated()), id: \.offset) { index, text in
+                        T9StepRow(index: index + 1, text: text)
+
+                        if index < stepTexts.count - 1 {
+                            InsetRowDivider(leadingInset: 42)
+                        }
+                    }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .glassCard(cornerRadius: 26)
     }
 
     private var stepTexts: [String] {
@@ -154,55 +110,26 @@ struct T9ProblemSolvingView: View {
     }
 }
 
-private struct T9SectionHeader: View {
-    let title: String
-    let systemImage: String
-    let tint: Color
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(tint)
-                .frame(width: 38, height: 38)
-                .glassCapsule()
-
-            Text(title)
-                .font(.system(.headline, design: .rounded, weight: .bold))
-
-            Spacer(minLength: 0)
-        }
-    }
-}
-
-
 private struct T9StepRow: View {
     let index: Int
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 12) {
             Text("\(index)")
-                .font(.system(.callout, design: .rounded, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(
-                    LinearGradient(
-                        colors: [.blue.opacity(0.95), .cyan.opacity(0.45)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Circle()
-                )
+                .font(.footnote.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(StudioPalette.accentBlue)
+                .frame(width: 28, height: 28)
+                .background(StudioPalette.accentBlue.opacity(0.12), in: Circle())
 
             Text(text)
-                .font(.system(.body, design: .rounded))
+                .font(.body)
                 .foregroundStyle(.primary)
                 .lineSpacing(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .glassCard(cornerRadius: 20)
     }
 }
 

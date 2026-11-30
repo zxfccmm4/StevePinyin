@@ -5,11 +5,12 @@ struct ContactSpotlightCard: View {
     let contact: CNContact
     let iconCount: Int
     let recommendation: AvatarRecommendation?
+    var zoomNamespace: Namespace.ID? = nil
     var onApplyAllRecommendations: (() -> Void)? = nil
     let action: () -> Void
 
     var body: some View {
-        GlassSectionCard(cornerRadius: 24, tint: .blue) {
+        GlassSectionCard(cornerRadius: 26, padding: 18, tint: .blue) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     AvatarThumbnailView(
@@ -20,21 +21,26 @@ struct ContactSpotlightCard: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(contact.manualSheetDisplayName)
-                            .font(.system(.headline, design: .rounded, weight: .bold))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+
                         if let secondary = contact.manualSheetSecondaryLine {
                             Text(secondary)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
 
-                    Spacer()
+                    Spacer(minLength: 8)
 
                     if let recommendation {
                         HStack(spacing: 6) {
-                            AvatarThumbnailView(source: .icon(recommendation.icon), size: 28)
+                            AvatarThumbnailView(source: .icon(recommendation.icon), size: 24)
                             Text("AI \(recommendation.score)")
-                                .font(.caption2.weight(.bold))
+                                .font(.caption2.weight(.semibold))
+                                .monospacedDigit()
                                 .foregroundStyle(.purple)
                         }
                         .padding(.horizontal, 8)
@@ -48,20 +54,28 @@ struct ContactSpotlightCard: View {
                         Label(NSLocalizedString("Avatar Picker", comment: ""), systemImage: "hand.tap.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
                     }
                     .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
                     .tint(.blue)
 
                     if let onApplyAllRecommendations {
                         Button(action: onApplyAllRecommendations) {
-                            Label("智能填满", systemImage: "apple.intelligence")
+                            Label(String(localized: "manual_smart_fill_all"), systemImage: "apple.intelligence")
                                 .font(.subheadline.weight(.semibold))
+                                .padding(.vertical, 4)
                         }
                         .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                     }
                 }
             }
         }
+        .zoomTransitionSource(
+            id: "spotlight-\(contact.stableIdentifier)",
+            in: zoomNamespace
+        )
     }
 }
 
@@ -69,6 +83,7 @@ struct ContactSelectionRow: View {
     let contact: CNContact
     let selectedAvatar: AvatarIcon?
     let recommendation: AvatarRecommendation?
+    var zoomNamespace: Namespace.ID? = nil
     let onSelectAvatar: () -> Void
     let onApplyRecommendation: () -> Void
     let onRemoveAvatar: () -> Void
@@ -78,21 +93,25 @@ struct ContactSelectionRow: View {
             HStack(spacing: 12) {
                 AvatarThumbnailView(
                     source: .contact(contact, fallbackText: contact.manualSheetDisplayName),
-                    size: 44,
+                    size: 42,
                     tint: selectedAvatar == nil ? .orange : .green
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(contact.manualSheetDisplayName)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
                     if let org = contact.manualSheetSecondaryLine {
                         Text(org)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 if let selectedAvatar {
                     AvatarThumbnailView(source: .icon(selectedAvatar), size: 36)
@@ -105,26 +124,35 @@ struct ContactSelectionRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Spacer()
+
+                    Spacer(minLength: 4)
+
                     Button(NSLocalizedString("Change", comment: ""), action: onSelectAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+
                     Button(NSLocalizedString("Remove", comment: ""), role: .destructive, action: onRemoveAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
                 }
             } else {
                 HStack(spacing: 8) {
                     if let recommendation {
                         Button(action: onApplyRecommendation) {
                             HStack(spacing: 6) {
-                                AvatarThumbnailView(source: .icon(recommendation.icon), size: 22)
-                                Text("推荐：\(recommendation.icon.name)")
+                                AvatarThumbnailView(source: .icon(recommendation.icon), size: 20)
+                                Text(String(format: String(localized: "manual_recommended_avatar_prefix"), recommendation.icon.name))
                                     .lineLimit(1)
                             }
                             .font(.caption.weight(.semibold))
                         }
                         .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
                     }
 
                     Spacer(minLength: 0)
@@ -132,18 +160,29 @@ struct ContactSelectionRow: View {
                     Button(NSLocalizedString("Select Avatar", comment: ""), action: onSelectAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
                         .tint(.blue)
                 }
             }
         }
         .padding(12)
-        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(
+            Color(.tertiarySystemGroupedBackground),
+            in: ConcentricRectangle(corners: .concentric(minimum: 16), isUniform: true)
+        )
+        .zoomTransitionSource(
+            id: "row-\(contact.stableIdentifier)",
+            in: zoomNamespace
+        )
     }
 }
 
 extension CNContact {
     var manualSheetDisplayName: String {
-        let name = [givenName, familyName].filter { !$0.isEmpty }.joined(separator: " ")
+        let given = isKeyAvailable(CNContactGivenNameKey) ? givenName : ""
+        let family = isKeyAvailable(CNContactFamilyNameKey) ? familyName : ""
+        let name = [given, family].filter { !$0.isEmpty }.joined(separator: " ")
         let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) && !organizationName.isEmpty
         if hasOrganization { return organizationName }
         if !name.isEmpty { return name }
@@ -151,7 +190,9 @@ extension CNContact {
     }
 
     var manualSheetSecondaryLine: String? {
-        let name = [givenName, familyName].filter { !$0.isEmpty }.joined(separator: " ")
+        let given = isKeyAvailable(CNContactGivenNameKey) ? givenName : ""
+        let family = isKeyAvailable(CNContactFamilyNameKey) ? familyName : ""
+        let name = [given, family].filter { !$0.isEmpty }.joined(separator: " ")
         let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) && !organizationName.isEmpty
         guard hasOrganization, !name.isEmpty else { return nil }
         return name

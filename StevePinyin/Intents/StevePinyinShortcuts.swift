@@ -14,47 +14,47 @@ struct StevePinyinShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddContactsPinyinIntent(),
             phrases: [
-                "用 \(.applicationName) 添加通讯录拼音",
-                "用 \(.applicationName) 生成联系人拼音",
+                "Add contacts pinyin with \(.applicationName)",
+                "Generate contact pinyin with \(.applicationName)",
             ],
-            shortTitle: "添加拼音",
+            shortTitle: "shortcut_add_pinyin_short_title",
             systemImageName: "wand.and.rays"
         )
 
         AppShortcut(
             intent: EnableT9SearchIntent(),
             phrases: [
-                "用 \(.applicationName) 开启 T9 搜索",
-                "用 \(.applicationName) 开启拨号搜索",
+                "Enable T9 search with \(.applicationName)",
+                "Enable dialer search with \(.applicationName)",
             ],
-            shortTitle: "开启 T9 搜索",
+            shortTitle: "shortcut_enable_t9_short_title",
             systemImageName: "keyboard.badge.eye"
         )
 
         AppShortcut(
             intent: CheckDuplicateContactsIntent(scope: .balanced),
             phrases: [
-                "用 \(.applicationName) 检查重复联系人",
+                "Check duplicate contacts with \(.applicationName)",
             ],
-            shortTitle: "检查重复",
+            shortTitle: "shortcut_check_duplicates_short_title",
             systemImageName: "person.2.badge.minus"
         )
 
         AppShortcut(
             intent: ImportAvatarsIntent(mode: .sequential),
             phrases: [
-                "用 \(.applicationName) 导入头像",
+                "Import avatars with \(.applicationName)",
             ],
-            shortTitle: "导入头像",
+            shortTitle: "shortcut_import_avatars_short_title",
             systemImageName: "person.crop.circle.badge.plus"
         )
 
         AppShortcut(
             intent: MatchAvatarsIntent(),
             phrases: [
-                "用 \(.applicationName) 匹配头像",
+                "Match avatars with \(.applicationName)",
             ],
-            shortTitle: "匹配头像",
+            shortTitle: "shortcut_match_avatars_short_title",
             systemImageName: "arrow.triangle.2.circlepath"
         )
     }

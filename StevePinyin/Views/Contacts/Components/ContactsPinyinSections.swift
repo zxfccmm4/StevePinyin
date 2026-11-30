@@ -3,91 +3,54 @@ import SwiftUI
 struct ContactsProcessingView: View {
     let processedCount: Int
     let totalCount: Int
-    @State private var isAnimating = false
+
+    private var fraction: Double {
+        guard totalCount > 0 else { return 0 }
+        return min(max(Double(processedCount) / Double(totalCount), 0), 1)
+    }
 
     var body: some View {
-        ImportSubpanel(tint: .blue) {
-            VStack(spacing: 32) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [.blue.opacity(0.2), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 120
-                        )
-                    )
-                    .frame(width: 220, height: 220)
-                    .scaleEffect(isAnimating ? 1.2 : 0.9)
-                    .animation(.easeInOut(duration: 2).repeatForever(autoreverses: true), value: isAnimating)
-
-                ForEach(0 ..< 2) { index in
+        GlassSectionCard(cornerRadius: 26, padding: 28) {
+            VStack(spacing: 24) {
+                ZStack {
                     Circle()
+                        .stroke(Color(.quaternarySystemFill), lineWidth: 12)
+                        .frame(width: 132, height: 132)
+
+                    Circle()
+                        .trim(from: 0, to: CGFloat(fraction))
                         .stroke(
-                            LinearGradient(
-                                colors: [.blue.opacity(0.2), .purple.opacity(0.2)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 2
+                            Color.accentColor.gradient,
+                            style: StrokeStyle(lineWidth: 12, lineCap: .round)
                         )
-                        .frame(width: 160 + CGFloat(index * 30), height: 160 + CGFloat(index * 30))
-                        .scaleEffect(isAnimating ? 1.1 : 0.9)
-                        .animation(
-                            .easeInOut(duration: 1.5)
-                                .repeatForever(autoreverses: true)
-                                .delay(Double(index) * 0.2),
-                            value: isAnimating
-                        )
+                        .frame(width: 132, height: 132)
+                        .rotationEffect(.degrees(-90))
+                        .animation(.snappy(duration: 0.3), value: fraction)
+
+                    VStack(spacing: 2) {
+                        Text("\(Int((fraction * 100).rounded()))%")
+                            .font(.title.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.primary)
+
+                        Text("\(processedCount)/\(totalCount)")
+                            .font(.caption.weight(.medium))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
-                Circle()
-                    .trim(from: 0, to: CGFloat(processedCount) / CGFloat(max(1, totalCount)))
-                    .stroke(
-                        LinearGradient(
-                            colors: [.blue, .purple],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        style: StrokeStyle(lineWidth: 15, lineCap: .round)
-                    )
-                    .frame(width: 140, height: 140)
-                    .rotationEffect(.degrees(-90))
-                    .animation(.spring(response: 0.6), value: processedCount)
+                VStack(spacing: 6) {
+                    Text(NSLocalizedString("Processing Contacts", comment: ""))
+                        .font(.headline)
 
-                VStack(spacing: 8) {
-                    Text("\(Int(Float(processedCount) / Float(max(1, totalCount)) * 100))%")
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.blue, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
-                    Text("\(processedCount)/\(totalCount)")
-                        .font(.system(.body, design: .rounded))
+                    Text(NSLocalizedString("Please wait while we add pinyin to your contacts", comment: ""))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .opacity(0.8)
+                        .multilineTextAlignment(.center)
                 }
             }
-
-            VStack(spacing: 16) {
-                Text(NSLocalizedString("Processing Contacts", comment: ""))
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-
-                Text(NSLocalizedString("Please wait while we add pinyin to your contacts", comment: ""))
-                    .font(.system(.body, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
-        }
-        }
-        .onAppear {
-            isAnimating = true
+            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -98,16 +61,14 @@ struct ContactsPinyinFormatSelectionSheet: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 14) {
-                VStack(spacing: 14) {
-                    ContactsFormatHeroCard(
-                        title: ContactsPinyinSectionStrings.selectPinyinFormat,
-                        subtitle: ContactsPinyinSectionStrings.selectPinyinFormatSubtitle,
-                        systemImage: "wand.and.rays",
-                        tint: .blue
-                    )
+            VStack(alignment: .leading, spacing: 18) {
+                Text(ContactsPinyinSectionStrings.selectPinyinFormatSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
 
-                    VStack(spacing: 12) {
+                GlassSectionCard(cornerRadius: 26, padding: 14) {
+                    VStack(spacing: 4) {
                         ContactsFormatOptionButton(
                             id: "withTone",
                             title: ContactsPinyinSectionStrings.withToneMarks,
@@ -117,10 +78,10 @@ struct ContactsPinyinFormatSelectionSheet: View {
                             gradient: [.orange, .pink],
                             isLoading: selectedOptionID == "withTone"
                         ) {
-                            selectOption(id: "withTone") {
-                                handleSelection(.withTone)
-                            }
+                            selectOption(id: "withTone") { handleSelection(.withTone) }
                         }
+
+                        InsetRowDivider()
 
                         ContactsFormatOptionButton(
                             id: "plainLetter",
@@ -131,10 +92,10 @@ struct ContactsPinyinFormatSelectionSheet: View {
                             gradient: [.blue, .cyan],
                             isLoading: selectedOptionID == "plainLetter"
                         ) {
-                            selectOption(id: "plainLetter") {
-                                handleSelection(.plainLetter)
-                            }
+                            selectOption(id: "plainLetter") { handleSelection(.plainLetter) }
                         }
+
+                        InsetRowDivider()
 
                         ContactsFormatOptionButton(
                             id: "firstLetter",
@@ -145,10 +106,10 @@ struct ContactsPinyinFormatSelectionSheet: View {
                             gradient: [.purple, .indigo],
                             isLoading: selectedOptionID == "firstLetter"
                         ) {
-                            selectOption(id: "firstLetter") {
-                                handleSelection(.firstLetter)
-                            }
+                            selectOption(id: "firstLetter") { handleSelection(.firstLetter) }
                         }
+
+                        InsetRowDivider()
 
                         ContactsFormatOptionButton(
                             id: "plainNoSpace",
@@ -159,10 +120,10 @@ struct ContactsPinyinFormatSelectionSheet: View {
                             gradient: [.green, .mint],
                             isLoading: selectedOptionID == "plainNoSpace"
                         ) {
-                            selectOption(id: "plainNoSpace") {
-                                handleSelection(.plainNoSpace)
-                            }
+                            selectOption(id: "plainNoSpace") { handleSelection(.plainNoSpace) }
                         }
+
+                        InsetRowDivider()
 
                         ContactsFormatOptionButton(
                             id: "firstNoSpace",
@@ -173,27 +134,27 @@ struct ContactsPinyinFormatSelectionSheet: View {
                             gradient: [.pink, .red],
                             isLoading: selectedOptionID == "firstNoSpace"
                         ) {
-                            selectOption(id: "firstNoSpace") {
-                                handleSelection(.firstNoSpace)
-                            }
+                            selectOption(id: "firstNoSpace") { handleSelection(.firstNoSpace) }
                         }
                     }
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 16)
+            .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
+        .navigationTitle(ContactsPinyinSectionStrings.selectPinyinFormat)
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func selectOption(id: String, action: @escaping () -> Void) {
         guard selectedOptionID == nil else { return }
         selectedOptionID = id
+        HapticManager.medium()
 
         Task {
-            try? await Task.sleep(for: .milliseconds(350))
+            try? await Task.sleep(for: .milliseconds(220))
             await MainActor.run {
                 action()
             }
@@ -214,60 +175,58 @@ struct ContactsT9FormatSelectionSheet: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 14) {
-                VStack(spacing: 14) {
-                    ContactsFormatHeroCard(
-                        title: ContactsPinyinSectionStrings.selectT9SearchFormat,
-                        subtitle: ContactsPinyinSectionStrings.selectT9SearchFormatSubtitle,
-                        systemImage: "keyboard",
-                        tint: .green
-                    )
+            VStack(alignment: .leading, spacing: 18) {
+                Text(ContactsPinyinSectionStrings.selectT9SearchFormatSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
 
-                    VStack(spacing: 12) {
+                GlassSectionCard(cornerRadius: 26, padding: 14) {
+                    VStack(spacing: 4) {
                         ContactsFormatOptionButton(
                             id: "plainNoSpace",
                             title: ContactsPinyinSectionStrings.plainLettersNoSpace,
                             description: ContactsPinyinSectionStrings.fullPinyinForT9Search,
-                            example: "74262264948-QiaoBangZhu",
+                            example: "74262264948 · QiaoBangZhu",
                             icon: "textformat.abc",
-                            gradient: [.orange, .pink],
+                            gradient: [.green, .mint],
                             isLoading: selectedOptionID == "plainNoSpace"
                         ) {
-                            selectOption(id: "plainNoSpace") {
-                                handleT9Selection(.plainNoSpace)
-                            }
+                            selectOption(id: "plainNoSpace") { handleT9Selection(.plainNoSpace) }
                         }
+
+                        InsetRowDivider()
 
                         ContactsFormatOptionButton(
                             id: "firstNoSpace",
                             title: ContactsPinyinSectionStrings.firstLettersNoSpace,
                             description: ContactsPinyinSectionStrings.initialLettersForT9Search,
-                            example: "729-QBZ",
+                            example: "729 · QBZ",
                             icon: "textformat.size.smaller",
-                            gradient: [.pink, .purple],
+                            gradient: [.teal, .blue],
                             isLoading: selectedOptionID == "firstNoSpace"
                         ) {
-                            selectOption(id: "firstNoSpace") {
-                                handleT9Selection(.firstNoSpace)
-                            }
+                            selectOption(id: "firstNoSpace") { handleT9Selection(.firstNoSpace) }
                         }
                     }
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 16)
+            .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
+        .navigationTitle(ContactsPinyinSectionStrings.selectT9SearchFormat)
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func selectOption(id: String, action: @escaping () -> Void) {
         guard selectedOptionID == nil else { return }
         selectedOptionID = id
+        HapticManager.medium()
 
         Task {
-            try? await Task.sleep(for: .milliseconds(350))
+            try? await Task.sleep(for: .milliseconds(220))
             await MainActor.run {
                 action()
             }
@@ -279,55 +238,6 @@ struct ContactsT9FormatSelectionSheet: View {
                 }
             }
         }
-    }
-}
-
-private struct ContactsFormatHeroCard: View {
-    let title: String
-    let subtitle: String
-    let systemImage: String
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [tint.opacity(0.95), tint.opacity(0.45)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 58, height: 58)
-
-                    Image(systemName: systemImage)
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(.title3.weight(.bold))
-
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 8) {
-                GlassInfoChip(title: ContactsPinyinSectionStrings.fast, systemImage: "bolt.fill", tint: tint)
-                GlassInfoChip(title: ContactsPinyinSectionStrings.searchable, systemImage: "magnifyingglass", tint: .blue)
-                GlassInfoChip(title: ContactsPinyinSectionStrings.consistent, systemImage: "line.3.horizontal.decrease.circle", tint: .orange)
-            }
-        }
-        .padding(18)
-        .glassCard(cornerRadius: 24, tint: tint)
     }
 }
 
@@ -352,9 +262,6 @@ private enum ContactsPinyinSectionStrings {
     )
     static let fullPinyinForT9Search = String(localized: "Full pinyin without spaces for T9 search")
     static let initialLettersForT9Search = String(localized: "Initial letters only for T9 search")
-    static let fast = String(localized: "Fast")
-    static let searchable = String(localized: "Searchable")
-    static let consistent = String(localized: "Consistent")
 }
 
 struct ContactsFormatOptionButton: View {
@@ -367,83 +274,61 @@ struct ContactsFormatOptionButton: View {
     let isLoading: Bool
     let action: () -> Void
 
+    private var accent: Color {
+        gradient.first ?? .blue
+    }
+
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [gradient[0].opacity(0.95), gradient[1].opacity(0.55)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 48, height: 48)
+            HStack(spacing: 14) {
+                SystemIconBadge(
+                    systemImage: icon,
+                    tint: accent,
+                    size: 34,
+                    cornerRadius: 9
+                )
 
-                    Image(systemName: icon)
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.headline.weight(.semibold))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
 
                     Text(description)
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(example)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(gradient[0])
+                        .font(.caption.monospaced().weight(.medium))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(accent.opacity(0.12), in: Capsule())
+                        .padding(.top, 2)
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
-                trailingIndicator
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(accent)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.vertical, 8)
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileRowButtonStyle())
         .disabled(isLoading)
-        .glassCard(cornerRadius: 22, interactive: true)
-        .opacity(isLoading ? 0.92 : 1)
-    }
-
-    @ViewBuilder
-    private var trailingIndicator: some View {
-        if isLoading {
-            ZStack {
-                Circle()
-                    .stroke(gradient[0].opacity(0.16), lineWidth: 4)
-                    .frame(width: 34, height: 34)
-
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(gradient[0])
-                    .scaleEffect(0.9)
-            }
-            .frame(width: 34, height: 34)
-        } else {
-            VStack(spacing: 10) {
-                Image(systemName: "arrow.up.forward")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(gradient[0])
-
-                Capsule()
-                    .fill(gradient[0].opacity(0.85))
-                    .frame(width: 6, height: 28)
-            }
-        }
     }
 }
-
 
 #Preview {
     ContactsProcessingView(processedCount: 42, totalCount: 100)
         .padding()
+        .background(Color(.systemGroupedBackground))
 }

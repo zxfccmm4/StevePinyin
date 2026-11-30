@@ -14,7 +14,9 @@ struct ImportAvatarsView: View {
     @State private var showManualSelectionSheet = false
     @State private var showDeleteAvatarsSheet = false
     @State private var showDeleteAllConfirmation = false
+    @State private var showingImportPackageSheet = false
     @State private var downloadURLFieldVisible = false
+    @Namespace private var zoomNamespace
     private let initialPackageID: String?
     private let initialImportMode: AvatarImportMode?
 
@@ -25,7 +27,7 @@ struct ImportAvatarsView: View {
         initialPackageID: String? = nil,
         initialImportMode: AvatarImportMode? = nil
     ) {
-        _viewModel = State(initialValue: ImportAvatarsViewModel())
+        _viewModel = State(initialValue: ImportAvatarsViewModel(loadPackagesOnInit: false))
         _currentStep = State(initialValue: currentStep)
         self.runsLiveTasks = runsLiveTasks
         self.initialPackageID = initialPackageID
@@ -52,11 +54,11 @@ struct ImportAvatarsView: View {
                 .toolbar { toolbarContent }
         }
         .confirmationDialog(
-            "确认清空全部联系人头像？",
+            String(localized: "delete_all_avatars_confirm_title"),
             isPresented: $showDeleteAllConfirmation,
             titleVisibility: .visible
         ) {
-            Button("清空全部头像", role: .destructive) {
+            Button(String(localized: "delete_all_avatars_confirm_button"), role: .destructive) {
                 Task { await viewModel.deleteAllContactAvatars() }
             }
             Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
@@ -66,18 +68,43 @@ struct ImportAvatarsView: View {
         } message: {
             Text(combinedAlertMessage)
         }
-        .importAvatarSheets(viewModel: viewModel)
+        .importAvatarSheets(
+            viewModel: viewModel,
+            packageZoomNamespace: currentStep == .selectPackage ? zoomNamespace : nil
+        )
+        .sheet(isPresented: $showingImportPackageSheet) {
+            ImportPackageView(
+                viewModel: viewModel,
+                isPresented: $showingImportPackageSheet
+            )
+            .zoomTransitionDestination(
+                sourceID: "avatarHeroCard",
+                in: currentStep == .selectPackage ? zoomNamespace : nil
+            )
+        }
         .sheet(isPresented: $showManualSelectionSheet) {
             ManualSelectionSheet(viewModel: viewModel)
+                .zoomTransitionDestination(
+                    sourceID: "manualSelectionCard",
+                    in: currentStep == .configureSelection ? zoomNamespace : nil
+                )
         }
         .sheet(isPresented: $showDeleteAvatarsSheet) {
             DeleteAvatarsSheet(viewModel: viewModel)
         }
         .sheet(isPresented: $showingAllContactsSheet) {
-            ImportAllContactsSheet(contacts: viewModel.contacts)
+            ImportAllContactsSheet(
+                contacts: viewModel.contacts,
+                initialFilter: .withoutAvatar
+            )
+            .zoomTransitionDestination(
+                sourceID: "allContactsPreviewCard",
+                in: currentStep == .reviewAndImport ? zoomNamespace : nil
+            )
         }
         .task {
             guard runsLiveTasks else { return }
+            viewModel.loadSavedPackagesIfNeeded()
             applyInitialIntentConfigurationIfNeeded()
             consumeRouterIntentConfigurationIfNeeded()
 
@@ -94,23 +121,20 @@ struct ImportAvatarsView: View {
     }
 
     private var stepScaffold: some View {
-        VStack(spacing: 0) {
-            StepProgressBar(currentStep: currentStep)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-
-            ScrollView {
-                GlassEffectContainer(spacing: 18) {
-                    stepContent
+        ScrollView {
+            VStack(spacing: 16) {
+                if currentStep != .selectPackage || !viewModel.savedPackages.isEmpty {
+                    StepProgressBar(currentStep: currentStep)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
+                stepContent
             }
-            .id(currentStep)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
         }
-        .background(AmbientGlassBackdrop())
-        .navigationTitle(currentStep.title)
+        .systemCanvasScrollStyle()
+        .navigationTitle(String(localized: "tab_import_avatars"))
+        .navigationBarTitleDisplayMode(.large)
         .overlay {
             if viewModel.isLoading {
                 ImportAvatarsLoadingOverlay(viewModel: viewModel)
@@ -122,10 +146,13 @@ struct ImportAvatarsView: View {
                 canProceed: isNextEnabled,
                 importMode: viewModel.importMode,
                 onComplete: { viewModel.startMatching() },
-                onCancel: { dismiss() }
+                onCancel: { dismiss() },
+                hasSavedPackages: !viewModel.savedPackages.isEmpty,
+                onOpenPackageLibrary: { viewModel.showingPackageSelector = true },
+                onImportPackageURL: { showingImportPackageSheet = true }
             )
             .padding(.horizontal, 16)
-            .padding(.bottom, 6)
+            .padding(.bottom, 10)
         }
     }
 
@@ -142,10 +169,10 @@ struct ImportAvatarsView: View {
                 Button(role: .destructive) {
                     showDeleteAllConfirmation = true
                 } label: {
-                    Label("清空全部联系人头像", systemImage: "trash")
+                    Label(String(localized: "delete_all_avatars_menu_item"), systemImage: "trash")
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Image(systemName: "ellipsis")
             }
         }
     }
@@ -157,6 +184,7 @@ struct ImportAvatarsView: View {
             try? await viewModel.loadContacts(forceReload: true)
         }
     }
+
     private var combinedAlertMessage: String {
         guard !viewModel.importErrors.isEmpty else { return viewModel.alertMessage }
         let details = viewModel.importErrors.prefix(5).map { "• \($0)" }.joined(separator: "\n")
@@ -191,7 +219,11 @@ struct ImportAvatarsView: View {
     private var stepContent: some View {
         switch currentStep {
         case .selectPackage:
-            ImportAvatarPackageSection(viewModel: viewModel)
+            ImportAvatarPackageSection(
+                viewModel: viewModel,
+                zoomNamespace: zoomNamespace,
+                onImportPackageURL: { showingImportPackageSheet = true }
+            )
         case .selectMode:
             ImportModeSelectionSection(
                 selectedMode: viewModel.importMode,
@@ -211,6 +243,7 @@ struct ImportAvatarsView: View {
                 ),
                 downloadURLFieldVisible: $downloadURLFieldVisible,
                 showManualSelectionSheet: $showManualSelectionSheet,
+                zoomNamespace: zoomNamespace,
                 setURLString: { viewModel.urlString = $0 },
                 showPackageSelector: { viewModel.showingPackageSelector = true },
                 selectUniformIcon: { viewModel.selectedUniformIcon = $0 },
@@ -221,7 +254,8 @@ struct ImportAvatarsView: View {
             ImportContactsPreviewSection(
                 viewModel: viewModel,
                 expandedContactIds: $expandedContactIds,
-                showingAllContactsSheet: $showingAllContactsSheet
+                showingAllContactsSheet: $showingAllContactsSheet,
+                zoomNamespace: zoomNamespace
             )
         }
     }

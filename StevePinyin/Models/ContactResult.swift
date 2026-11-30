@@ -9,15 +9,47 @@ import Foundation
 import Contacts
 
 extension CNContact {
+    var safeGivenName: String {
+        isKeyAvailable(CNContactGivenNameKey) ? givenName : ""
+    }
+
+    var safeFamilyName: String {
+        isKeyAvailable(CNContactFamilyNameKey) ? familyName : ""
+    }
+
+    var safeNickname: String {
+        isKeyAvailable(CNContactNicknameKey) ? nickname : ""
+    }
+
+    var safeOrganizationName: String {
+        isKeyAvailable(CNContactOrganizationNameKey) ? organizationName : ""
+    }
+
+    var safePhoneticGivenName: String {
+        isKeyAvailable(CNContactPhoneticGivenNameKey) ? phoneticGivenName : ""
+    }
+
+    var safePhoneticFamilyName: String {
+        isKeyAvailable(CNContactPhoneticFamilyNameKey) ? phoneticFamilyName : ""
+    }
+
+    var safePhoneticOrganizationName: String {
+        isKeyAvailable(CNContactPhoneticOrganizationNameKey) ? phoneticOrganizationName : ""
+    }
+
     var stableIdentifier: String {
         if identifier.isEmpty == false {
             return identifier
         }
 
-        let displayName = [familyName, givenName].joined()
-        let phones = phoneNumbers.map(\.value.stringValue).joined(separator: ",")
-        let emails = emailAddresses.map { $0.value as String }.joined(separator: ",")
-        return [displayName, organizationName, phones, emails].joined(separator: "|")
+        let displayName = [safeFamilyName, safeGivenName].joined()
+        let phones = isKeyAvailable(CNContactPhoneNumbersKey)
+            ? phoneNumbers.map(\.value.stringValue).joined(separator: ",")
+            : ""
+        let emails = isKeyAvailable(CNContactEmailAddressesKey)
+            ? emailAddresses.map { $0.value as String }.joined(separator: ",")
+            : ""
+        return [displayName, safeOrganizationName, phones, emails].joined(separator: "|")
     }
 
     var hasAvatarImage: Bool {
@@ -84,11 +116,11 @@ struct ContactResult: Identifiable, Equatable, Hashable {
 
     init(from contact: CNContact) {
         self.id = contact.stableIdentifier
-        self.name = "\(contact.familyName)\(contact.givenName)"
-        self.pinyin = "\(contact.phoneticFamilyName) \(contact.phoneticGivenName)".trimmingCharacters(in: .whitespaces)
+        self.name = "\(contact.safeFamilyName)\(contact.safeGivenName)"
+        self.pinyin = "\(contact.safePhoneticFamilyName) \(contact.safePhoneticGivenName)".trimmingCharacters(in: .whitespaces)
         self.contact = contact
-        self.company = contact.organizationName
-        self.companyPinyin = contact.phoneticOrganizationName
+        self.company = contact.safeOrganizationName
+        self.companyPinyin = contact.safePhoneticOrganizationName
     }
 
     func matchesSearchQuery(_ query: String) -> Bool {

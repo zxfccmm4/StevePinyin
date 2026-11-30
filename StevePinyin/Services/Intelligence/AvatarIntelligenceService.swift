@@ -12,18 +12,18 @@ enum AvatarIntelligenceMode: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .demo:
-            return "本地规则模式"
+            return String(localized: "ai_mode_demo_title")
         case .system:
-            return "Apple Intelligence 模式"
+            return String(localized: "ai_mode_system_title")
         }
     }
 
     var description: String {
         switch self {
         case .demo:
-            return "使用确定性图像统计与关键词规则评估头像质量与联系人匹配，离线零延迟。"
+            return String(localized: "ai_mode_demo_description")
         case .system:
-            return "使用设备端 Foundation Models 多模态图像分析与语义推荐；模型不可用时自动平滑回退本地规则。"
+            return String(localized: "ai_mode_system_description")
         }
     }
 }
@@ -41,14 +41,14 @@ struct StevePinyinIntelligenceProfile: LanguageModelSession.DynamicProfile {
         switch kind {
         case .avatarQuality:
             LanguageModelSession.Profile {
-                Instructions("你是通讯录头像质量顾问。请结合附加图片评估主体清晰度、构图居中度与光线对比度，给出0到100的适合度评分与简短中文建议。")
+                Instructions(String(localized: "ai_instructions_avatar_quality"))
             }
             .model(SystemLanguageModel(guardrails: .permissiveContentTransformations))
             .temperature(0.1)
 
         case .avatarRecommendation:
             LanguageModelSession.Profile {
-                Instructions("你是联系人头像匹配助手。根据联系人的姓名、拼音、组织特征，从候选头像名称中挑选最契合的前几项并给出简短中文理由。")
+                Instructions(String(localized: "ai_instructions_avatar_recommendation"))
             }
             .model(SystemLanguageModel(guardrails: .permissiveContentTransformations))
             .temperature(0.2)
@@ -56,7 +56,7 @@ struct StevePinyinIntelligenceProfile: LanguageModelSession.DynamicProfile {
 
         case .polyphonicDisambiguation:
             LanguageModelSession.Profile {
-                Instructions("你是中文姓名与机构多音字正音专家。根据姓氏惯例与机构语境输出标准汉语拼音（含声调）。")
+                Instructions(String(localized: "ai_instructions_polyphonic_disambiguation"))
             }
             .model(SystemLanguageModel(guardrails: .permissiveContentTransformations))
             .temperature(0.0)
@@ -102,34 +102,34 @@ enum AvatarQualityIssue: String, CaseIterable, Codable, Sendable {
     var title: String {
         switch self {
         case .tooSmall:
-            return "分辨率偏低"
+            return String(localized: "ai_issue_too_small_title")
         case .lowDataSize:
-            return "图片数据偏小"
+            return String(localized: "ai_issue_low_data_size_title")
         case .tooDark:
-            return "画面偏暗"
+            return String(localized: "ai_issue_too_dark_title")
         case .tooBright:
-            return "画面偏亮"
+            return String(localized: "ai_issue_too_bright_title")
         case .lowContrast:
-            return "对比度偏低"
+            return String(localized: "ai_issue_low_contrast_title")
         case .unusualAspectRatio:
-            return "比例不适合头像"
+            return String(localized: "ai_issue_unusual_aspect_ratio_title")
         }
     }
 
     var suggestion: String {
         switch self {
         case .tooSmall:
-            return "建议使用边长至少 256px 的头像。"
+            return String(localized: "ai_issue_too_small_suggestion")
         case .lowDataSize:
-            return "建议检查图片是否被过度压缩。"
+            return String(localized: "ai_issue_low_data_size_suggestion")
         case .tooDark:
-            return "建议选择光线更充足的头像。"
+            return String(localized: "ai_issue_too_dark_suggestion")
         case .tooBright:
-            return "建议选择曝光更均衡的头像。"
+            return String(localized: "ai_issue_too_bright_suggestion")
         case .lowContrast:
-            return "建议选择主体和背景更容易区分的头像。"
+            return String(localized: "ai_issue_low_contrast_suggestion")
         case .unusualAspectRatio:
-            return "建议使用接近正方形的头像。"
+            return String(localized: "ai_issue_unusual_aspect_ratio_suggestion")
         }
     }
 }
@@ -170,11 +170,11 @@ struct AvatarQualityAssessment: Equatable, Sendable {
             return modelNote
         }
         if issues.isEmpty {
-            return "头像质量良好，适合导入。"
+            return String(localized: "ai_quality_summary_good")
         }
 
-        let issueTitles = issues.map(\.title).joined(separator: "、")
-        return "头像可用，但建议优化：\(issueTitles)。"
+        let issueTitles = issues.map(\.title).joined(separator: String(localized: "ai_list_separator"))
+        return String(format: String(localized: "ai_quality_summary_with_issues"), issueTitles)
     }
 }
 
@@ -196,9 +196,9 @@ enum AvatarIntelligenceError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidImageData:
-            return "无法读取头像图片数据"
+            return String(localized: "ai_error_invalid_image_data")
         case .noIconsAvailable:
-            return "没有可用于推荐的头像"
+            return String(localized: "ai_error_no_icons_available")
         }
     }
 }
@@ -214,15 +214,15 @@ struct AvatarIntelligenceService {
     func availabilitySummary(mode: AvatarIntelligenceMode = .demo) -> String {
         switch mode {
         case .demo:
-            return "本地规则模式已启用：使用确定性图像分析与关键词匹配。"
+            return String(localized: "ai_availability_demo")
         case .system:
             switch SystemLanguageModel.default.availability {
             case .available:
-                return "Apple Intelligence 设备端模型就绪：支持多模态头像质量评估、语义推荐与多音字判别。"
+                return String(localized: "ai_availability_system_ready")
             case .unavailable(let reason):
-                return "当前设备 Apple Intelligence 暂不可用（\(String(describing: reason))），已自动启用本地规则兜底。"
+                return String(format: String(localized: "ai_availability_system_unavailable"), String(describing: reason))
             @unknown default:
-                return "当前设备模型状态未知，已自动启用本地规则兜底。"
+                return String(localized: "ai_availability_system_unknown")
             }
         }
     }
@@ -257,7 +257,11 @@ struct AvatarIntelligenceService {
                 let labelledImage = Attachment(cgImage).label("CandidateAvatar")
                 let prompt = Prompt {
                     labelledImage
-                    "请评估这张联系人候选头像（分辨率 \(Int(pixelSize.width))x\(Int(pixelSize.height))）。"
+                    String(
+                        format: String(localized: "ai_prompt_evaluate_avatar"),
+                        Int(pixelSize.width),
+                        Int(pixelSize.height)
+                    )
                 }
                 let response = try await session.respond(
                     to: prompt,
@@ -344,15 +348,20 @@ struct AvatarIntelligenceService {
                 profile: StevePinyinIntelligenceProfile(kind: .avatarRecommendation)
             )
             let contactSummary = [
-                "\(contact.familyName)\(contact.givenName)",
-                contact.organizationName,
-                contact.nickname,
+                "\(contact.safeFamilyName)\(contact.safeGivenName)",
+                contact.safeOrganizationName,
+                contact.safeNickname,
             ]
             .filter { $0.isEmpty == false }
             .joined(separator: " / ")
-            let candidateNames = baseline.map(\.icon.name).joined(separator: "、")
+            let candidateNames = baseline.map(\.icon.name).joined(separator: String(localized: "ai_list_separator"))
             let response = try await session.respond(
-                to: "联系人：\(contactSummary)\n候选头像：\(candidateNames)\n请选出最匹配的最多 \(limit) 个头像名称。",
+                to: String(
+                    format: String(localized: "ai_prompt_recommend_avatars"),
+                    contactSummary,
+                    candidateNames,
+                    limit
+                ),
                 generating: GeneratedAvatarSemanticMatchList.self
             )
 
@@ -363,7 +372,10 @@ struct AvatarIntelligenceService {
                     let bonus = max(18 - rankIndex * 6, 6)
                     var updatedReasons = item.reasons
                     if modelReason.isEmpty == false {
-                        updatedReasons.insert("AI 语义推荐：\(modelReason)", at: 0)
+                        updatedReasons.insert(
+                            String(format: String(localized: "ai_reason_semantic_prefix"), modelReason),
+                            at: 0
+                        )
                     }
                     return AvatarRecommendation(
                         contactID: item.contactID,
@@ -393,7 +405,12 @@ struct AvatarIntelligenceService {
                 profile: StevePinyinIntelligenceProfile(kind: .polyphonicDisambiguation)
             )
             let response = try await session.respond(
-                to: "姓：\(familyName)，名：\(givenName)，公司：\(companyName)。请给出准确多音字拼音。",
+                to: String(
+                    format: String(localized: "ai_prompt_polyphonic_pinyin"),
+                    familyName,
+                    givenName,
+                    companyName
+                ),
                 generating: GeneratedPolyphonicReading.self
             )
             return response.content
@@ -467,31 +484,33 @@ struct AvatarIntelligenceService {
         let overlap = contactTokens.intersection(iconTokens)
         if overlap.isEmpty == false {
             score += min(overlap.count * 25, 50)
-            reasons.append("名称关键词匹配：\(overlap.sorted().prefix(3).joined(separator: "、"))")
+            let matchedTerms = overlap.sorted().prefix(3).joined(separator: String(localized: "ai_list_separator"))
+            reasons.append(String(format: String(localized: "ai_reason_keyword_match"), matchedTerms))
         }
 
         if let initial = primaryInitial(for: contact),
            iconTokens.contains(initial) || icon.name.localizedCaseInsensitiveContains(initial) {
             score += 20
-            reasons.append("头像名称包含联系人首字母 \(initial.uppercased())")
+            reasons.append(String(format: String(localized: "ai_reason_initial_match"), initial.uppercased()))
         }
 
-        if contact.organizationName.isEmpty == false {
-            let organizationTokens = tokens(from: contact.organizationName)
+        let organizationName = contact.safeOrganizationName
+        if organizationName.isEmpty == false {
+            let organizationTokens = tokens(from: organizationName)
             let organizationOverlap = organizationTokens.intersection(iconTokens)
             if organizationOverlap.isEmpty == false {
                 score += 15
-                reasons.append("与公司/组织信息相关")
+                reasons.append(String(localized: "ai_reason_organization_match"))
             }
         }
 
         if icon.isSystemIcon {
             score += 5
-            reasons.append("系统符号导入稳定")
+            reasons.append(String(localized: "ai_reason_system_symbol_stable"))
         }
 
         if reasons.isEmpty {
-            reasons.append("默认候选，可作为手动选择备选")
+            reasons.append(String(localized: "ai_reason_default_candidate"))
         }
 
         return AvatarRecommendation(
@@ -505,25 +524,25 @@ struct AvatarIntelligenceService {
     private func contactTokens(for contact: CNContact) -> Set<String> {
         tokens(
             from: [
-                contact.givenName,
-                contact.familyName,
-                contact.nickname,
-                contact.organizationName,
-                contact.phoneticGivenName,
-                contact.phoneticFamilyName,
-                contact.phoneticOrganizationName,
+                contact.safeGivenName,
+                contact.safeFamilyName,
+                contact.safeNickname,
+                contact.safeOrganizationName,
+                contact.safePhoneticGivenName,
+                contact.safePhoneticFamilyName,
+                contact.safePhoneticOrganizationName,
             ].joined(separator: " ")
         )
     }
 
     private func primaryInitial(for contact: CNContact) -> String? {
         let candidates = [
-            contact.givenName,
-            contact.familyName,
-            contact.nickname,
-            contact.organizationName,
-            contact.phoneticGivenName,
-            contact.phoneticFamilyName,
+            contact.safeGivenName,
+            contact.safeFamilyName,
+            contact.safeNickname,
+            contact.safeOrganizationName,
+            contact.safePhoneticGivenName,
+            contact.safePhoneticFamilyName,
         ]
 
         for candidate in candidates {

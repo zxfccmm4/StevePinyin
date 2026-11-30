@@ -42,7 +42,7 @@ final class IntentRouter {
 
     func handleImportIntent(packageID: String?, matchMode: AvatarImportMode) {
         isHandlingIntent = true
-        lastIntentMessage = "准备导入头像..."
+        lastIntentMessage = String(localized: "intent_router_preparing_import")
         pendingAvatarPackageID = packageID
         pendingAvatarImportMode = matchMode
         navigationTarget = .importAvatars(packageID: packageID, mode: matchMode)
@@ -58,14 +58,16 @@ final class IntentRouter {
 
     func handleMatchResult(matchedCount: Int, totalContacts: Int) {
         isHandlingIntent = true
-        lastIntentMessage = "匹配完成：\(matchedCount)/\(totalContacts)"
+        lastIntentMessage = String(format: String(localized: "intent_router_match_completed"), matchedCount, totalContacts)
         navigationTarget = .matchResults
     }
 
     func handleDuplicateCheckResult(duplicates: [[CNContact]]) {
         isHandlingIntent = true
         let duplicateCount = duplicates.count
-        lastIntentMessage = duplicateCount == 0 ? "未发现重复" : "发现 \(duplicateCount) 组重复"
+        lastIntentMessage = duplicateCount == 0
+            ? String(localized: "intent_router_no_duplicates")
+            : String(format: String(localized: "intent_router_duplicates_found"), duplicateCount)
         let contactIDs = duplicates.map { group in
             group.map(\.identifier)
         }
@@ -75,7 +77,9 @@ final class IntentRouter {
     func handleDuplicateCheckResult(groups: [DuplicateGroup]) {
         isHandlingIntent = true
         pendingDuplicateGroups = groups
-        lastIntentMessage = groups.isEmpty ? "未发现重复" : "发现 \(groups.count) 组重复"
+        lastIntentMessage = groups.isEmpty
+            ? String(localized: "intent_router_no_duplicates")
+            : String(format: String(localized: "intent_router_duplicates_found"), groups.count)
         navigationTarget = .duplicateContacts(
             duplicates: groups.map { group in
                 group.contacts.map(\.contactIdentifier)

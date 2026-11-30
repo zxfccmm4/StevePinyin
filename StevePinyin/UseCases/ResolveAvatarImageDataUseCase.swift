@@ -1,11 +1,14 @@
 import Foundation
+import ImageIO
 import SwiftUI
+import UIKit
 
 protocol AvatarImageDataResolving {
     func imageData(for icon: Icon) async throws -> Data
 }
 
 final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
+    private static let maxAvatarPixelDimension = 1024
     private let cache = AvatarImageDataCache()
 
     func imageData(for icon: Icon) async throws -> Data {
@@ -34,7 +37,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
             )
         }
 
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await AvatarNetworkConfiguration.session.data(from: url)
 
         guard let httpResponse = response as? HTTPURLResponse,
               (200 ... 299).contains(httpResponse.statusCode) else
@@ -46,8 +49,45 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
             )
         }
 
-        await cache.store(data, for: icon)
-        return data
+        let normalizedData = try Self.normalizeAvatarImageData(data)
+        await cache.store(normalizedData, for: icon)
+        return normalizedData
+    }
+
+    private static func normalizeAvatarImageData(_ data: Data) throws -> Data {
+        guard data.isEmpty == false else {
+            throw NSError(
+                domain: "AvatarError",
+                code: 7,
+                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+            )
+        }
+
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let pixelWidth = properties[kCGImagePropertyPixelWidth] as? Int,
+              let pixelHeight = properties[kCGImagePropertyPixelHeight] as? Int,
+              pixelWidth > 0,
+              pixelHeight > 0
+        else {
+            throw NSError(
+                domain: "AvatarError",
+                code: 7,
+                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+            )
+        }
+
+        if max(pixelWidth, pixelHeight) <= maxAvatarPixelDimension {
+            return data
+        }
+
+        guard let downsampled = AvatarImageDownsampler.downsample(data: data, maxPixelSize: maxAvatarPixelDimension),
+              let encoded = downsampled.jpegData(compressionQuality: 0.88) ?? downsampled.pngData()
+        else {
+            return data
+        }
+
+        return encoded
     }
 
     private func generateSystemIconData(symbolName: String) async throws -> Data {

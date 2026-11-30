@@ -1,28 +1,28 @@
 import SwiftUI
 
-/// 进度条组件
-/// 用于显示进度百分比
+/// Native capsule progress track adapting cleanly to Light & Dark Mode.
 struct ImportProgressBar: View {
     let value: Double
-    
+    var tint: Color = .accentColor
+
     var body: some View {
         GeometryReader { geometry in
+            let clamped = max(0, min(CGFloat(value), 1))
             ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(Color.white.opacity(0.3))
-                    .cornerRadius(10)
-                
-                Rectangle()
-                    .fill(Color.blue)
-                    .cornerRadius(10)
-                    .frame(width: max(0, min(CGFloat(value) * geometry.size.width, geometry.size.width)))
+                Capsule()
+                    .fill(Color(.quaternarySystemFill))
+
+                Capsule()
+                    .fill(tint.gradient)
+                    .frame(width: clamped * geometry.size.width)
+                    .animation(.snappy(duration: 0.25), value: clamped)
             }
         }
-        .frame(height: 10)
+        .frame(height: 8)
     }
 }
 
 #Preview {
-    Text("ProgressBar Component")
+    ImportProgressBar(value: 0.62)
         .padding()
 }

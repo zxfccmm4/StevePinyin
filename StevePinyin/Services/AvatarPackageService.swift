@@ -86,8 +86,10 @@ actor AvatarPackageService {
     func deletePackage(_ package: AvatarPackage, existingPackages: [AvatarPackage]) async throws -> [AvatarPackage] {
         let updated = existingPackages.filter { $0.id != package.id }
         try await persistPackages(updated)
-        try? await CSSearchableIndex(name: "StevePinyinPackages")
-            .deleteAppEntities(identifiedBy: [package.id], ofType: AvatarPackageEntity.self)
+        if CSSearchableIndex.isIndexingAvailable() {
+            try? await CSSearchableIndex(name: "StevePinyinPackages")
+                .deleteAppEntities(identifiedBy: [package.id], ofType: AvatarPackageEntity.self)
+        }
         return updated
     }
 
@@ -179,6 +181,7 @@ actor AvatarPackageService {
     }
 
     private func syncSpotlightIndex(for packages: [AvatarPackage]) async {
+        guard CSSearchableIndex.isIndexingAvailable() else { return }
         let entities = packages.map(AvatarPackageEntity.init(package:))
         guard entities.isEmpty == false else { return }
         try? await CSSearchableIndex(name: "StevePinyinPackages").indexAppEntities(entities)

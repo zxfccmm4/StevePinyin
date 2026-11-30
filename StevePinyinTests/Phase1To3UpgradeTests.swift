@@ -111,7 +111,8 @@ struct Phase1To3UpgradeTests {
 
         #expect(entity.ownership == .unknown)
         #expect(entity.attributeSet.title == "商务精选头像包")
-        #expect(entity.attributeSet.contentDescription?.contains("1 个头像") == true)
+        let expectedCountText = String(format: String(localized: "intent_avatar_package_icon_count"), 1)
+        #expect(entity.attributeSet.contentDescription?.contains(expectedCountText) == true)
 
         let searchIntent = SearchContactsInAppIntent(criteria: StringSearchCriteria(term: "银行"))
         #expect(searchIntent.criteria.term == "银行")

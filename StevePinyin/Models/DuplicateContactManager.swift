@@ -217,7 +217,12 @@ final class DuplicateContactManager {
             if succeededContacts.isEmpty {
                 alertMessage = reason
             } else {
-                alertMessage = "已删除 \(succeededContacts.count) 位重复联系人，\(failedCount) 位删除失败：\(reason)"
+                alertMessage = String(
+                    format: String(localized: "duplicate_delete_partial_failure"),
+                    succeededContacts.count,
+                    failedCount,
+                    reason
+                )
             }
             showingAlert = true
         }

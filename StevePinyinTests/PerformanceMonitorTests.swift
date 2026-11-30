@@ -16,7 +16,7 @@ struct PerformanceMonitorTests {
         #expect(value == 42)
 
         let event = try #require(PerformanceMonitor.shared.events.first)
-        #expect(event.title == "头像包加载完成")
+        #expect(event.title == String(localized: "perf_package_loading_success"))
         #expect(event.detail.contains("unit-test-package"))
         #expect(event.metadata["source"] == "unit-test-package")
         #expect(event.metadata["duration_ms"] != nil)
@@ -33,10 +33,11 @@ struct PerformanceMonitorTests {
         }
 
         #expect(value == "matched")
-        await waitForPerformanceEvent(title: "头像匹配完成")
+        let matchingSuccessTitle = String(localized: "perf_avatar_matching_success")
+        await waitForPerformanceEvent(title: matchingSuccessTitle)
 
         let event = try #require(PerformanceMonitor.shared.events.first)
-        #expect(event.title == "头像匹配完成")
+        #expect(event.title == matchingSuccessTitle)
         #expect(event.metadata["contact_count"] == "3")
         #expect(event.metadata["mode"] == AvatarImportMode.sequential.rawValue)
         #expect(event.metadata["duration_ms"] != nil)
@@ -65,8 +66,9 @@ struct PerformanceMonitorTests {
     func performanceMonitorTracksPinyinAndVCardOperations() async {
         PerformanceMonitor.shared.resetForTesting()
 
+        let actionName = String(localized: "pinyin_action_batch_add")
         let count = await PerformanceMonitor.shared.trackPinyinMaintenance(
-            actionName: "批量添加拼音",
+            actionName: actionName,
             format: PinyinFormat.withTone.rawValue
         ) {
             18
@@ -78,8 +80,8 @@ struct PerformanceMonitorTests {
         }
         #expect(imported == 5)
         #expect(PerformanceMonitor.shared.events.count >= 2)
-        #expect(PerformanceMonitor.shared.events.contains { $0.title == "批量添加拼音完成" })
-        #expect(PerformanceMonitor.shared.events.contains { $0.title == "vCard 导入完成" })
+        #expect(PerformanceMonitor.shared.events.contains { $0.title == String(format: String(localized: "perf_action_success"), actionName) })
+        #expect(PerformanceMonitor.shared.events.contains { $0.title == String(localized: "perf_vcard_import_success") })
     }
 
     private func waitForPerformanceEvent(title: String, timeout: Duration = .seconds(5)) async {

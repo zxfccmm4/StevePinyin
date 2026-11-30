@@ -1,65 +1,47 @@
 import SwiftUI
 
-/// 步骤进度条 — iOS 26 Liquid Glass 风格
-/// 显示 4 个步骤圆点 + 连线，高亮当前步骤
+/// Sleek frameless 4-segment floating progress rail directly beneath the Large Title
+/// (zero unnecessary card wrapper, echoing the Phonetic Glass Studio Dark/Light design).
 struct StepProgressBar: View {
     let currentStep: ImportStep
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(ImportStep.allCases) { step in
-                stepDot(step)
-
-                if step != ImportStep.allCases.last {
-                    connectingLine(after: step)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(ImportStep.allCases) { step in
+                    let isReached = step.rawValue <= currentStep.rawValue
+                    let isCurrent = step == currentStep
+                    Capsule()
+                        .fill(
+                            isCurrent
+                                ? StudioPalette.accentBlue
+                                : (isReached ? StudioPalette.accentBlue.opacity(0.45) : StudioPalette.medallionFill)
+                        )
+                        .frame(height: 5)
+                        .animation(.snappy(duration: 0.28), value: currentStep)
                 }
             }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .glassCard(cornerRadius: 20)
-    }
 
-    private func stepDot(_ step: ImportStep) -> some View {
-        let isCompleted = step.rawValue < currentStep.rawValue
-        let isCurrent = step.rawValue == currentStep.rawValue
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(currentStep.title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.primary)
 
-        return VStack(spacing: 6) {
-            ZStack {
-                Circle()
-                    .fill(
-                        isCompleted || isCurrent
-                            ? Color.blue
-                            : Color(.systemGray4)
+                Spacer(minLength: 8)
+
+                Text(
+                    String(
+                        format: NSLocalizedString("Step %d of %d", comment: ""),
+                        currentStep.rawValue + 1,
+                        ImportStep.allCases.count
                     )
-                    .frame(width: 30, height: 30)
-
-                if isCompleted {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
-                } else {
-                    Image(systemName: step.icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(isCurrent ? .white : .secondary)
-                }
+                )
+                .font(.caption.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
             }
-
-            Text(step.shortTitle)
-                .font(.system(size: 10, weight: isCurrent ? .bold : .medium, design: .rounded))
-                .foregroundStyle(isCurrent ? .primary : .secondary)
-                .lineLimit(1)
+            .padding(.horizontal, 2)
         }
-        .frame(width: 56)
-    }
-
-    private func connectingLine(after step: ImportStep) -> some View {
-        let isCompleted = step.rawValue < currentStep.rawValue
-
-        return Capsule()
-            .fill(isCompleted ? Color.blue : Color(.systemGray4))
-            .frame(height: 2)
-            .padding(.bottom, 20)
     }
 }
 
@@ -88,11 +70,12 @@ private enum StepProgressBarStrings {
 }
 
 #Preview {
-    VStack(spacing: 20) {
+    VStack(spacing: 16) {
         StepProgressBar(currentStep: .selectPackage)
         StepProgressBar(currentStep: .selectMode)
         StepProgressBar(currentStep: .configureSelection)
         StepProgressBar(currentStep: .reviewAndImport)
     }
     .padding()
+    .background(StudioPalette.canvas)
 }

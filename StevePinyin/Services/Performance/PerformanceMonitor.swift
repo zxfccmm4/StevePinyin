@@ -63,7 +63,7 @@ final class PerformanceMonitor {
     func startMonitoring() {
         guard metricTask == nil, diagnosticTask == nil else { return }
 
-        record(title: "PerformanceMonitor", detail: "已订阅 MetricKit 系统报告与即时 signpost 事件")
+        record(title: "PerformanceMonitor", detail: String(localized: "perf_monitor_subscribed"))
 
         metricTask = Task { [weak self] in
             guard let self else { return }
@@ -73,7 +73,7 @@ final class PerformanceMonitor {
                     self.metricReportCount += 1
                     self.record(
                         title: "Metric Report",
-                        detail: "收到系统性能指标报告：\(type(of: report))",
+                        detail: String(format: String(localized: "perf_metric_report_received"), String(describing: type(of: report))),
                         metadata: ["report_count": "\(self.metricReportCount)"]
                     )
                 }
@@ -88,7 +88,7 @@ final class PerformanceMonitor {
                     self.diagnosticReportCount += 1
                     self.record(
                         title: "Diagnostic Report",
-                        detail: "收到系统诊断报告：\(type(of: report))",
+                        detail: String(format: String(localized: "perf_diagnostic_report_received"), String(describing: type(of: report))),
                         metadata: ["report_count": "\(self.diagnosticReportCount)"]
                     )
                 }
@@ -111,9 +111,9 @@ final class PerformanceMonitor {
     ) async rethrows -> T {
         try await trackOperation(
             signpostName: "BatchAvatarImport",
-            successTitle: "批量头像导入完成",
-            failureTitle: "批量头像导入失败",
-            detail: "联系人 \(contactCount) 位",
+            successTitle: String(localized: "perf_batch_import_success"),
+            failureTitle: String(localized: "perf_batch_import_failure"),
+            detail: String(format: String(localized: "perf_contacts_count_detail"), contactCount),
             count: contactCount,
             threshold: PerformanceThreshold(durationLimit: 30, unitCount: 100, unitLabel: "100 contacts"),
             metadata: ["contact_count": "\(contactCount)"],
@@ -128,9 +128,9 @@ final class PerformanceMonitor {
     ) rethrows -> T {
         try Self.trackSynchronousOperation(
             signpostName: "AvatarMatching",
-            successTitle: "头像匹配完成",
-            failureTitle: "头像匹配失败",
-            detail: "\(mode.title)，联系人 \(contactCount) 位",
+            successTitle: String(localized: "perf_avatar_matching_success"),
+            failureTitle: String(localized: "perf_avatar_matching_failure"),
+            detail: String(format: String(localized: "perf_avatar_matching_detail"), mode.title, contactCount),
             count: contactCount,
             threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: "100 contacts"),
             metadata: [
@@ -148,9 +148,9 @@ final class PerformanceMonitor {
     ) async rethrows -> T {
         try await trackOperation(
             signpostName: "AvatarMatching",
-            successTitle: "头像匹配完成",
-            failureTitle: "头像匹配失败",
-            detail: "\(mode.title)，联系人 \(contactCount) 位",
+            successTitle: String(localized: "perf_avatar_matching_success"),
+            failureTitle: String(localized: "perf_avatar_matching_failure"),
+            detail: String(format: String(localized: "perf_avatar_matching_detail"), mode.title, contactCount),
             count: contactCount,
             threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: "100 contacts"),
             metadata: [
@@ -196,7 +196,7 @@ final class PerformanceMonitor {
             failureMetadata["error"] = error.localizedDescription
             recordSynchronousEvent(
                 title: failureTitle,
-                detail: "\(detail)，失败原因：\(error.localizedDescription)",
+                detail: String(format: String(localized: "perf_failure_detail"), detail, error.localizedDescription),
                 metadata: failureMetadata
             )
 
@@ -210,9 +210,9 @@ final class PerformanceMonitor {
     ) async rethrows -> T {
         try await trackOperation(
             signpostName: "DuplicateDetection",
-            successTitle: "重复联系人检测完成",
-            failureTitle: "重复联系人检测失败",
-            detail: "检测规则 \(typeCount) 个",
+            successTitle: String(localized: "perf_duplicate_detection_success"),
+            failureTitle: String(localized: "perf_duplicate_detection_failure"),
+            detail: String(format: String(localized: "perf_duplicate_rules_detail"), typeCount),
             count: max(typeCount, 1),
             threshold: PerformanceThreshold(durationLimit: 3, unitCount: 1, unitLabel: "detection run"),
             metadata: ["type_count": "\(typeCount)"],
@@ -226,8 +226,8 @@ final class PerformanceMonitor {
     ) async rethrows -> T {
         try await trackOperation(
             signpostName: "AvatarPackageLoading",
-            successTitle: "头像包加载完成",
-            failureTitle: "头像包加载失败",
+            successTitle: String(localized: "perf_package_loading_success"),
+            failureTitle: String(localized: "perf_package_loading_failure"),
             detail: source,
             count: 1,
             threshold: PerformanceThreshold(durationLimit: 1, unitCount: 1, unitLabel: "package load"),
@@ -247,9 +247,9 @@ final class PerformanceMonitor {
         }
         return try await trackOperation(
             signpostName: "ContactsPinyinMaintenance",
-            successTitle: "\(actionName)完成",
-            failureTitle: "\(actionName)失败",
-            detail: format.map { "格式 \($0)" } ?? actionName,
+            successTitle: String(format: String(localized: "perf_action_success"), actionName),
+            failureTitle: String(format: String(localized: "perf_action_failure"), actionName),
+            detail: format.map { String(format: String(localized: "perf_format_detail"), $0) } ?? actionName,
             count: 1,
             threshold: PerformanceThreshold(durationLimit: 10, unitCount: 1, unitLabel: "maintenance run"),
             metadata: metadata,
@@ -263,8 +263,8 @@ final class PerformanceMonitor {
     ) async rethrows -> T {
         try await trackOperation(
             signpostName: "VCardImport",
-            successTitle: "vCard 导入完成",
-            failureTitle: "vCard 导入失败",
+            successTitle: String(localized: "perf_vcard_import_success"),
+            failureTitle: String(localized: "perf_vcard_import_failure"),
             detail: source,
             count: 1,
             threshold: PerformanceThreshold(durationLimit: 8, unitCount: 1, unitLabel: "vCard import"),
@@ -308,7 +308,7 @@ final class PerformanceMonitor {
             failureMetadata["error"] = error.localizedDescription
             record(
                 title: failureTitle,
-                detail: "\(detail)，失败原因：\(error.localizedDescription)",
+                detail: String(format: String(localized: "perf_failure_detail"), detail, error.localizedDescription),
                 metadata: failureMetadata
             )
 
@@ -333,8 +333,13 @@ final class PerformanceMonitor {
     // MARK: - 记录快照
     func recordSnapshot() {
         record(
-            title: "性能快照",
-            detail: "即时事件: \(events.count), Metric Reports: \(metricReportCount), Diagnostics: \(diagnosticReportCount)",
+            title: String(localized: "perf_snapshot_title"),
+            detail: String(
+                format: String(localized: "perf_snapshot_detail"),
+                events.count,
+                metricReportCount,
+                diagnosticReportCount
+            ),
             metadata: [
                 "event_count": "\(events.count)",
                 "metric_report_count": "\(metricReportCount)",
@@ -359,13 +364,7 @@ final class PerformanceMonitor {
         count: Int,
         threshold: PerformanceThreshold?
     ) -> String {
-        guard let threshold else {
-            return "\(base)，耗时 \(formattedDuration(duration))"
-        }
-
-        let limit = threshold.limit(for: count)
-        let status = duration <= limit ? "达标" : "超过阈值"
-        return "\(base)，耗时 \(formattedDuration(duration))，阈值 \(formattedDuration(limit)) / \(threshold.unitLabel)，\(status)"
+        Self.measuredDetail(base: base, duration: duration, count: count, threshold: threshold)
     }
 
     private func measuredMetadata(
@@ -408,13 +407,23 @@ final class PerformanceMonitor {
         count: Int,
         threshold: PerformanceThreshold?
     ) -> String {
+        let formattedDur = formattedDuration(duration)
         guard let threshold else {
-            return "\(base)，耗时 \(formattedDuration(duration))"
+            return String(format: String(localized: "perf_measured_duration_only"), base, formattedDur)
         }
 
         let limit = threshold.limit(for: count)
-        let status = duration <= limit ? "达标" : "超过阈值"
-        return "\(base)，耗时 \(formattedDuration(duration))，阈值 \(formattedDuration(limit)) / \(threshold.unitLabel)，\(status)"
+        let status = duration <= limit
+            ? String(localized: "perf_status_within_threshold")
+            : String(localized: "perf_status_exceeded_threshold")
+        return String(
+            format: String(localized: "perf_measured_with_threshold"),
+            base,
+            formattedDur,
+            formattedDuration(limit),
+            threshold.unitLabel,
+            status
+        )
     }
 
     nonisolated private static func measuredMetadata(

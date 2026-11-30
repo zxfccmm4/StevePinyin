@@ -2,11 +2,11 @@ import AppIntents
 import Foundation
 
 struct AddContactsPinyinIntent: AppIntent {
-    static let title: LocalizedStringResource = "批量添加通讯录拼音"
-    static let description = IntentDescription("自动为通讯录中的中文联系人生成姓名和公司拼音，支持多音字姓氏识别。")
+    static let title: LocalizedStringResource = "intent_add_pinyin_title"
+    static let description = IntentDescription("intent_add_pinyin_description")
     static let openAppWhenRun = false
 
-    @Parameter(title: "拼音格式", default: .withTone)
+    @Parameter(title: "intent_add_pinyin_param_format", default: .withTone)
     var format: PinyinFormatIntentValue
 
     init() {}
@@ -24,11 +24,11 @@ struct AddContactsPinyinIntent: AppIntent {
 }
 
 struct EnableT9SearchIntent: AppIntent {
-    static let title: LocalizedStringResource = "开启通讯录 T9 拨号搜索"
-    static let description = IntentDescription("为通讯录联系人生成拨号键盘拼音缩写，强化电话 App T9 快速拨号检索。")
+    static let title: LocalizedStringResource = "intent_enable_t9_title"
+    static let description = IntentDescription("intent_enable_t9_description")
     static let openAppWhenRun = false
 
-    @Parameter(title: "T9 编码格式", default: .plainNoSpace)
+    @Parameter(title: "intent_enable_t9_param_format", default: .plainNoSpace)
     var format: T9FormatIntentValue
 
     init() {}
@@ -47,12 +47,12 @@ struct EnableT9SearchIntent: AppIntent {
 
 @AppIntent(schema: .system.searchInApp)
 struct SearchContactsInAppIntent: ShowInAppSearchResultsIntent {
-    static let title: LocalizedStringResource = "在 StevePinyin 中搜索联系人"
-    static let description = IntentDescription("打开 StevePinyin 并检索已处理联系人的姓名、拼音或公司。")
+    static let title: LocalizedStringResource = "intent_search_contacts_title"
+    static let description = IntentDescription("intent_search_contacts_description")
     static let openAppWhenRun = true
     static let searchScopes: [StringSearchScope] = [.general]
 
-    @Parameter(title: "搜索词")
+    @Parameter(title: "intent_search_contacts_param_criteria")
     var criteria: StringSearchCriteria
 
     init() {}

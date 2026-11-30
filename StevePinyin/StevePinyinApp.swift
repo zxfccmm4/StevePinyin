@@ -23,10 +23,17 @@ struct StevePinyinApp: App {
                     performanceMonitor.startMonitoring()
                     performanceMonitor.record(
                         title: "AppLaunch",
-                        detail: "StevePinyin iOS 27 工作台启动完成"
+                        detail: String(localized: "perf_app_launch_completed")
                     )
                     logger.info("StevePinyin launched with iOS 26/27 features")
                 }
+        }
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button(String(localized: "whats_new_menu_item")) {
+                    WhatsNewCoordinator.shared.presentManually()
+                }
+            }
         }
     }
 }

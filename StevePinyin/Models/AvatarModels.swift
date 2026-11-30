@@ -8,9 +8,9 @@ enum IconType: String, Codable, CaseIterable {
     
     var displayName: String {
         switch self {
-        case .system: return "系统图标"
-        case .remote: return "网络图片"
-        case .local: return "本地文件"
+        case .system: return String(localized: "icon_type_system")
+        case .remote: return String(localized: "icon_type_remote")
+        case .local: return String(localized: "icon_type_local")
         }
     }
 }

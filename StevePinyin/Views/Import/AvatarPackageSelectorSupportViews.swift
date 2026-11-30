@@ -2,19 +2,21 @@ import SwiftUI
 
 struct AvatarPackageGridConstants {
     static let spacing: CGFloat = 12
-    static let cardCornerRadius: CGFloat = 20
+    static let cardCornerRadius: CGFloat = 22
     static let iconPreviewCount = 4
 }
 
 struct GridPackageCard: View, Equatable {
     let package: AvatarPackage
     var isNewlyImported: Bool = false
+    var zoomNamespace: Namespace.ID? = nil
     let onSelect: () -> Void
     let onDelete: () -> Void
 
     static func == (lhs: GridPackageCard, rhs: GridPackageCard) -> Bool {
         lhs.package == rhs.package &&
-            lhs.isNewlyImported == rhs.isNewlyImported
+            lhs.isNewlyImported == rhs.isNewlyImported &&
+            lhs.zoomNamespace == rhs.zoomNamespace
     }
 
     var body: some View {
@@ -23,6 +25,7 @@ struct GridPackageCard: View, Equatable {
             isSelected: false,
             showsSelectionBadge: false,
             isNewlyImported: isNewlyImported,
+            zoomNamespace: zoomNamespace,
             onPrimaryTap: onSelect,
             onDelete: onDelete
         )
@@ -33,13 +36,15 @@ struct GridMultiSelectCard: View, Equatable {
     let package: AvatarPackage
     let isSelected: Bool
     var isNewlyImported: Bool = false
+    var zoomNamespace: Namespace.ID? = nil
     let onToggle: () -> Void
     let onDelete: () -> Void
 
     static func == (lhs: GridMultiSelectCard, rhs: GridMultiSelectCard) -> Bool {
         lhs.package == rhs.package &&
             lhs.isSelected == rhs.isSelected &&
-            lhs.isNewlyImported == rhs.isNewlyImported
+            lhs.isNewlyImported == rhs.isNewlyImported &&
+            lhs.zoomNamespace == rhs.zoomNamespace
     }
 
     var body: some View {
@@ -48,6 +53,7 @@ struct GridMultiSelectCard: View, Equatable {
             isSelected: isSelected,
             showsSelectionBadge: true,
             isNewlyImported: isNewlyImported,
+            zoomNamespace: zoomNamespace,
             onPrimaryTap: onToggle,
             onDelete: onDelete
         )
@@ -59,20 +65,21 @@ private struct PackageGridCardContent: View {
     let isSelected: Bool
     let showsSelectionBadge: Bool
     let isNewlyImported: Bool
+    let zoomNamespace: Namespace.ID?
     let onPrimaryTap: () -> Void
     let onDelete: () -> Void
 
     @State private var showingDetail = false
     @State private var showingDeleteAlert = false
 
-    private var cardTint: Color? {
+    private var highlightTint: Color? {
         if isNewlyImported { return .green }
-        if isSelected { return .blue }
-        return package.isDefault ? .cyan : nil
+        if isSelected { return .accentColor }
+        return nil
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             ZStack(alignment: .topTrailing) {
                 iconPreviewGrid
 
@@ -82,16 +89,16 @@ private struct PackageGridCardContent: View {
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(
                             isSelected ? .white : .secondary,
-                            isSelected ? .blue : .clear
+                            isSelected ? Color.accentColor : .clear
                         )
                         .padding(6)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
                     Text(package.name)
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
 
@@ -103,15 +110,16 @@ private struct PackageGridCardContent: View {
                 }
 
                 Text(package.description)
-                    .font(.system(.caption, design: .rounded))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
-                    .frame(minHeight: 30, alignment: .topLeading)
+                    .frame(minHeight: 28, alignment: .topLeading)
             }
 
             HStack {
                 Label("\(package.icons.count)", systemImage: "photo.stack")
-                    .font(.system(.caption2, design: .rounded, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
 
                 Spacer(minLength: 0)
@@ -121,26 +129,26 @@ private struct PackageGridCardContent: View {
                     showingDetail = true
                 } label: {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.blue)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(14)
-        .glassCard(
+        .padding(12)
+        .surfaceCard(
             cornerRadius: AvatarPackageGridConstants.cardCornerRadius,
-            tint: cardTint,
-            interactive: true
+            tint: highlightTint
         )
         .overlay {
-            if isSelected || isNewlyImported {
+            if let highlightTint {
                 RoundedRectangle(cornerRadius: AvatarPackageGridConstants.cardCornerRadius, style: .continuous)
-                    .strokeBorder(isNewlyImported ? Color.green : Color.blue, lineWidth: 2)
+                    .strokeBorder(highlightTint, lineWidth: 2)
             }
         }
         .contentShape(.rect(cornerRadius: AvatarPackageGridConstants.cardCornerRadius))
+        .zoomTransitionSource(id: package.id, in: zoomNamespace)
         .onTapGesture {
             onPrimaryTap()
         }
@@ -164,6 +172,7 @@ private struct PackageGridCardContent: View {
                 package: package,
                 selectedIcons: .constant([:])
             )
+            .zoomTransitionDestination(sourceID: package.id, in: zoomNamespace)
         }
         .alert(NSLocalizedString("Confirm Delete", comment: ""), isPresented: $showingDeleteAlert) {
             Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
@@ -199,18 +208,19 @@ private struct PackageGridCardContent: View {
 
             ForEach(0 ..< emptySlots, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.secondary.opacity(0.08))
+                    .fill(Color(.tertiarySystemGroupedBackground))
                     .aspectRatio(1, contentMode: .fit)
             }
         }
         .overlay(alignment: .bottomTrailing) {
             if remainingCount > 0 {
                 Text("+\(remainingCount)")
-                    .font(.system(.caption2, design: .rounded, weight: .bold))
+                    .font(.caption2.weight(.bold))
+                    .monospacedDigit()
                     .foregroundStyle(.primary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .glassCapsule()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.regularMaterial, in: Capsule())
                     .padding(4)
             }
         }
@@ -243,19 +253,19 @@ enum SortOption: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .newest: return NSLocalizedString("Newest", comment: "")
-        case .oldest: return NSLocalizedString("Oldest", comment: "")
-        case .name: return NSLocalizedString("Name", comment: "")
-        case .iconCount: return NSLocalizedString("Icon Count", comment: "")
+        case .newest: NSLocalizedString("Newest", comment: "")
+        case .oldest: NSLocalizedString("Oldest", comment: "")
+        case .name: NSLocalizedString("Name", comment: "")
+        case .iconCount: NSLocalizedString("Icon Count", comment: "")
         }
     }
 
     var icon: String {
         switch self {
-        case .newest: return "clock.arrow.circlepath"
-        case .oldest: return "clock"
-        case .name: return "textformat.abc"
-        case .iconCount: return "number.circle"
+        case .newest: "clock.arrow.circlepath"
+        case .oldest: "clock"
+        case .name: "textformat.abc"
+        case .iconCount: "number.circle"
         }
     }
 }
@@ -267,9 +277,9 @@ enum PackageCategory: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .all: return NSLocalizedString("All", comment: "")
-        case .system: return NSLocalizedString("System", comment: "")
-        case .custom: return NSLocalizedString("Custom", comment: "")
+        case .all: NSLocalizedString("All", comment: "")
+        case .system: NSLocalizedString("System", comment: "")
+        case .custom: NSLocalizedString("Custom", comment: "")
         }
     }
 }

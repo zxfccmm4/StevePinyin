@@ -2,11 +2,13 @@ import SwiftUI
 
 struct ImportAvatarSheetViews: ViewModifier {
     @Bindable var viewModel: ImportAvatarsViewModel
+    var packageZoomNamespace: Namespace.ID? = nil
     
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $viewModel.showingPackageSelector) {
                 AvatarPackageSelector(viewModel: viewModel)
+                    .zoomTransitionDestination(sourceID: "avatarHeroCard", in: packageZoomNamespace)
             }
             .sheet(isPresented: $viewModel.showingPackageDetail) {
                 if let package = viewModel.currentPackage {
@@ -16,12 +18,17 @@ struct ImportAvatarSheetViews: ViewModifier {
                     )
                 }
             }
-            .sheet(isPresented: $viewModel.showingMatchPreview) {
+            .sheet(
+                isPresented: $viewModel.showingMatchPreview,
+                onDismiss: {
+                    viewModel.presentPendingImportConfirmationIfNeeded()
+                }
+            ) {
                 MatchPreviewView(
                     matches: viewModel.matchedContacts,
                     availableIcons: viewModel.matchPreviewIcons
                 ) { matches in
-                    viewModel.prepareImportConfirmation(matches: matches)
+                    viewModel.queueImportConfirmation(matches: matches)
                 }
             }
             .sheet(item: $viewModel.importConfirmationState) { state in
@@ -31,7 +38,15 @@ struct ImportAvatarSheetViews: ViewModifier {
 }
 
 extension View {
-    func importAvatarSheets(viewModel: ImportAvatarsViewModel) -> some View {
-        modifier(ImportAvatarSheetViews(viewModel: viewModel))
+    func importAvatarSheets(
+        viewModel: ImportAvatarsViewModel,
+        packageZoomNamespace: Namespace.ID? = nil
+    ) -> some View {
+        modifier(
+            ImportAvatarSheetViews(
+                viewModel: viewModel,
+                packageZoomNamespace: packageZoomNamespace
+            )
+        )
     }
 }

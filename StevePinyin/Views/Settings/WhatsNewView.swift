@@ -2,408 +2,323 @@ import SwiftUI
 
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let highlights = WhatsNewContent.highlights
+    let release: WhatsNewRelease
+    let displayVersion: String
+    let features: [WhatsNewFeature]
+    let presentationMode: WhatsNewPresentationMode
+    var onContinue: (() -> Void)?
+    var onClose: (() -> Void)?
+
+    @State private var hasAppeared = false
+
+    private enum Metrics {
+        static let appIconSize: CGFloat = 64
+        static let appIconCornerRatio: CGFloat = 0.2237
+        static let contentMaxWidth: CGFloat = 440
+        static let featureRowSpacing: CGFloat = 20
+        static let iconTextSpacing: CGFloat = 16
+        static let iconSymbolSize: CGFloat = 26
+        static let iconColumnWidth: CGFloat = 32
+        static let headerInitialOffsetY: CGFloat = 7
+        static let featureInitialOffsetY: CGFloat = 11
+        static let staggerInterval: Double = 0.05
+        static let springResponse: Double = 0.45
+        static let springDamping: Double = 0.86
+    }
+
+    init(
+        release: WhatsNewRelease? = nil,
+        displayVersion: String? = nil,
+        features: [WhatsNewFeature]? = nil,
+        presentationMode: WhatsNewPresentationMode = .automatic,
+        onContinue: (() -> Void)? = nil,
+        onClose: (() -> Void)? = nil
+    ) {
+        let store = WhatsNewStore()
+        let resolved = WhatsNewCatalog.default.resolvedContent(for: store.currentVersion)
+        let fallbackRelease = resolved?.release ?? WhatsNewRelease(
+            version: "3.0",
+            releaseNotesURL: WhatsNewCatalog.releasesBaseURL,
+            features: []
+        )
+
+        let effectiveRelease = release ?? fallbackRelease
+        self.release = effectiveRelease
+        self.displayVersion = displayVersion ?? resolved?.displayVersion ?? effectiveRelease.version
+        self.features = features ?? effectiveRelease.features(for: .current)
+        self.presentationMode = presentationMode
+        self.onContinue = onContinue
+        self.onClose = onClose
+    }
+
+    private var appDisplayName: String {
+        Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String
+            ?? Bundle.main.infoDictionary?["CFBundleName"] as? String
+            ?? "StevePinyin"
+    }
+
+    private var isContentVisible: Bool {
+        reduceMotion || hasAppeared
+    }
+
+    private var showsCloseButton: Bool {
+        presentationMode == .manual
+    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            GlassEffectContainer(spacing: 20) {
-                VStack(spacing: 20) {
-                    headerBar
-                    releaseBanner
-                    highlightsBoard
-                    bottomAction
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
+            VStack(spacing: 32) {
+                headerSection
+                featuresSection
+            }
+            .frame(maxWidth: Metrics.contentMaxWidth)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.top, showsCloseButton ? 52 : 40)
+            .padding(.bottom, 32)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomActionBar
+        }
+        .overlay(alignment: .topTrailing) {
+            if showsCloseButton {
+                manualCloseButton
             }
         }
-        .background(AmbientGlassBackdrop())
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var versionText: String {
-        Bundle.main.infoDictionary?[WhatsNewContent.bundleShortVersionKey] as? String ?? WhatsNewContent.releaseVersion
-    }
-
-    private var buildText: String? {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String
-    }
-
-    private var headerBar: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(WhatsNewViewStrings.whatsNew)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
-
-                Text(String(format: WhatsNewViewStrings.versionFormat, versionText))
-                    .font(.system(.footnote, design: .rounded, weight: .medium))
-                    .foregroundStyle(.secondary)
+        .task {
+            guard !hasAppeared else { return }
+            if reduceMotion {
+                hasAppeared = true
+            } else {
+                // Allow initial frame with offset to commit before springing into place.
+                try? await Task.sleep(for: .milliseconds(20))
+                hasAppeared = true
             }
+        }
+    }
 
-            Spacer(minLength: 0)
+    // MARK: - Top Header
 
+    private var headerSection: some View {
+        let iconRadius = Metrics.appIconSize * Metrics.appIconCornerRatio
+        let iconShape = RoundedRectangle(cornerRadius: iconRadius, style: .continuous)
+
+        return VStack(spacing: 16) {
+            Image("AppLogo")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: Metrics.appIconSize, height: Metrics.appIconSize)
+                .clipShape(iconShape)
+                .overlay {
+                    iconShape.strokeBorder(
+                        Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.08),
+                        lineWidth: 0.5
+                    )
+                }
+                .shadow(
+                    color: Color.accentColor.opacity(colorScheme == .dark ? 0.30 : 0.22),
+                    radius: 14,
+                    x: 0,
+                    y: 6
+                )
+                .accessibilityHidden(true)
+
+            VStack(spacing: 10) {
+                Text(String(format: WhatsNewStrings.titleFormat, appDisplayName))
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(String(format: WhatsNewStrings.versionFormat, displayVersion))
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(
+                        Color.accentColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
+                        in: Capsule()
+                    )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(isContentVisible ? 1 : 0)
+        .offset(y: isContentVisible ? 0 : Metrics.headerInitialOffsetY)
+        .animation(
+            reduceMotion
+                ? nil
+                : .spring(response: Metrics.springResponse, dampingFraction: Metrics.springDamping),
+            value: hasAppeared
+        )
+    }
+
+    // MARK: - Feature Highlights
+
+    private var featuresSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.featureRowSpacing) {
+            ForEach(Array(features.enumerated()), id: \.element.id) { index, feature in
+                featureRow(feature, index: index)
+            }
+        }
+        .frame(maxWidth: Metrics.contentMaxWidth, alignment: .leading)
+    }
+
+    private func featureRow(_ feature: WhatsNewFeature, index: Int) -> some View {
+        HStack(alignment: .top, spacing: Metrics.iconTextSpacing) {
+            Image(systemName: feature.symbolName)
+                .font(.system(size: Metrics.iconSymbolSize, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(feature.accent.color)
+                .frame(width: Metrics.iconColumnWidth, height: Metrics.iconColumnWidth, alignment: .center)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(feature.title)
+                    .font(.headline.bold())
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(feature.summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(2.5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .opacity(isContentVisible ? 1 : 0)
+        .offset(y: isContentVisible ? 0 : Metrics.featureInitialOffsetY)
+        .animation(
+            reduceMotion
+                ? nil
+                : .spring(response: Metrics.springResponse, dampingFraction: Metrics.springDamping)
+                    .delay(Metrics.staggerInterval * Double(index + 1)),
+            value: hasAppeared
+        )
+    }
+
+    // MARK: - Bottom Action Bar
+
+    private var bottomActionBar: some View {
+        VStack(spacing: 14) {
             Button {
                 HapticManager.light()
-                dismiss()
+                openURL(release.releaseNotesURL)
             } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 38, height: 38)
-                    .glassCapsule(interactive: true)
+                HStack(spacing: 4) {
+                    Text(WhatsNewStrings.viewFullReleaseNotes)
+                    Image(systemName: "arrow.up.forward")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .padding(.vertical, 4)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(WhatsNewViewStrings.close)
+            .accessibilityAddTraits(.isLink)
+
+            Button {
+                HapticManager.medium()
+                handleContinue()
+            } label: {
+                Text(WhatsNewStrings.continueTitle)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 14))
+            .tint(Color.accentColor)
+            .keyboardShortcut(.defaultAction)
+        }
+        .frame(maxWidth: Metrics.contentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .background(.ultraThinMaterial, ignoresSafeAreaEdges: .bottom)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color(uiColor: .separator).opacity(0.45))
+                .frame(height: 1 / max(displayScale, 1))
         }
     }
 
-    private var releaseBanner: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue.opacity(0.95), .cyan.opacity(0.56)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 82, height: 82)
+    // MARK: - Manual Close Button
 
-                    Image("AppLogo")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 56, height: 56)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(WhatsNewViewStrings.releaseEyebrow)
-                        .font(.system(.caption, design: .rounded, weight: .bold))
-                        .foregroundStyle(.blue)
-                        .tracking(1.2)
-
-                    Text(String(format: WhatsNewViewStrings.releaseTitleFormat, WhatsNewContent.releaseVersion))
-                        .font(.system(.title2, design: .rounded, weight: .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(WhatsNewViewStrings.releaseSummary)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 10) {
-                metricCapsule(
-                    title: WhatsNewContent.searchMetricTitle,
-                    value: WhatsNewContent.searchMetricValue,
-                    tint: .blue
-                )
-                metricCapsule(
-                    title: WhatsNewContent.importMetricTitle,
-                    value: WhatsNewContent.importMetricValue,
-                    tint: .orange
-                )
-            }
-
-            if let buildText {
-                Text(String(format: WhatsNewViewStrings.buildFormat, buildText))
-                    .font(.system(.caption, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .glassCapsule()
-            }
-        }
-        .padding(22)
-        .background(
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [.blue.opacity(0.16), .cyan.opacity(0.08), .white.opacity(0.03)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        )
-        .glassCard(cornerRadius: 30, tint: .blue)
-    }
-
-    private var highlightsBoard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(WhatsNewViewStrings.highlightsTitle)
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-
-                    Text(WhatsNewViewStrings.highlightsSubtitle)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 0)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(highlights.enumerated()), id: \.element.id) { index, highlight in
-                    WhatsNewTrackRow(
-                        highlight: highlight,
-                        showsConnector: index < highlights.count - 1
-                    )
-                    .padding(.vertical, 4)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(22)
-        .glassCard(cornerRadius: 28)
-    }
-
-    private func metricCapsule(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(.caption2, design: .rounded, weight: .bold))
-                .foregroundStyle(tint)
-                .tracking(1)
-
-            Text(value)
-                .font(.system(.footnote, design: .rounded, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .glassCard(cornerRadius: 18)
-    }
-
-    private var bottomAction: some View {
+    private var manualCloseButton: some View {
         Button {
-            HapticManager.medium()
-            dismiss()
+            HapticManager.light()
+            handleClose()
         } label: {
-            HStack(spacing: 10) {
-                Text(WhatsNewViewStrings.continueLabel)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 14, weight: .bold))
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(
-                LinearGradient(
-                    colors: [.blue, .cyan],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: .blue.opacity(0.22), radius: 16, x: 0, y: 10)
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 30, height: 30)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.06),
+                            lineWidth: 0.5
+                        )
+                }
         }
         .buttonStyle(.plain)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Circle())
+        .padding(.top, 10)
+        .padding(.trailing, 12)
+        .accessibilityLabel(WhatsNewStrings.close)
+        .keyboardShortcut(.cancelAction)
     }
-}
 
-private struct WhatsNewHighlight: Identifiable {
-    let id = UUID()
-    let title: String
-    let eyebrow: String
-    let summary: String
-    let symbol: String
-    let accent: Color
-    let detailItems: [String]
-}
+    // MARK: - Actions
 
-private enum WhatsNewContent {
-    static let releaseVersion = "3.0"
-    static let bundleShortVersionKey = "CFBundleShortVersionString"
-    static let searchMetricTitle = WhatsNewViewStrings.searchMetric
-    static let searchMetricValue = WhatsNewViewStrings.searchMetricValue
-    static let importMetricTitle = WhatsNewViewStrings.importMetric
-    static let importMetricValue = WhatsNewViewStrings.importMetricValue
+    private func handleContinue() {
+        if let onContinue {
+            onContinue()
+        } else {
+            dismiss()
+        }
+    }
 
-    static let highlights: [WhatsNewHighlight] = [
-        .init(
-            title: WhatsNewViewStrings.releaseTitle,
-            eyebrow: WhatsNewViewStrings.releaseEyebrowBoard,
-            summary: WhatsNewViewStrings.releaseSummaryBoard,
-            symbol: "sparkles.rectangle.stack.fill",
-            accent: .blue,
-            detailItems: [WhatsNewViewStrings.releaseDetailOne]
-        ),
-        .init(
-            title: WhatsNewViewStrings.pinyinTitle,
-            eyebrow: WhatsNewViewStrings.pinyinEyebrow,
-            summary: WhatsNewViewStrings.pinyinSummary,
-            symbol: "character.book.closed.fill",
-            accent: .orange,
-            detailItems: [WhatsNewViewStrings.pinyinDetailOne]
-        ),
-        .init(
-            title: WhatsNewViewStrings.avatarImportTitle,
-            eyebrow: WhatsNewViewStrings.avatarImportEyebrow,
-            summary: WhatsNewViewStrings.avatarImportSummary,
-            symbol: "square.and.arrow.down.fill",
-            accent: .red,
-            detailItems: [WhatsNewViewStrings.avatarImportDetailOne]
-        ),
-        .init(
-            title: WhatsNewViewStrings.speedTitle,
-            eyebrow: WhatsNewViewStrings.speedEyebrow,
-            summary: WhatsNewViewStrings.speedSummary,
-            symbol: "bolt.fill",
-            accent: .yellow,
-            detailItems: [WhatsNewViewStrings.speedDetailOne]
-        ),
-        .init(
-            title: WhatsNewViewStrings.accuracyTitle,
-            eyebrow: WhatsNewViewStrings.accuracyEyebrow,
-            summary: WhatsNewViewStrings.accuracySummary,
-            symbol: "checkmark.seal.fill",
-            accent: .green,
-            detailItems: [WhatsNewViewStrings.accuracyDetailOne]
-        ),
-        .init(
-            title: WhatsNewViewStrings.moreFeaturesTitle,
-            eyebrow: WhatsNewViewStrings.moreFeaturesEyebrow,
-            summary: WhatsNewViewStrings.moreFeaturesSummary,
-            symbol: "plus.circle.fill",
-            accent: .purple,
-            detailItems: [WhatsNewViewStrings.moreFeaturesDetailOne]
-        ),
-    ]
-}
-
-private struct WhatsNewTrackRow: View {
-    let highlight: WhatsNewHighlight
-    let showsConnector: Bool
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(spacing: 0) {
-                ZStack {
-                    Circle()
-                        .fill(highlight.accent.opacity(0.16))
-                        .frame(width: 42, height: 42)
-
-                    Image(systemName: highlight.symbol)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(highlight.accent)
-                }
-
-                if showsConnector {
-                    RoundedRectangle(cornerRadius: 999, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [highlight.accent.opacity(0.4), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .frame(width: 2, height: 88)
-                        .padding(.top, 8)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(highlight.eyebrow)
-                        .font(.system(.caption, design: .rounded, weight: .bold))
-                        .foregroundStyle(highlight.accent)
-                        .tracking(1.1)
-
-                    Text(highlight.title)
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-
-                    Text(highlight.summary)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(highlight.detailItems, id: \.self) { item in
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(highlight.accent)
-                                .padding(.top, 2)
-
-                            Text(item)
-                                .font(.system(.footnote, design: .rounded, weight: .medium))
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassCard(cornerRadius: 20)
-            }
+    private func handleClose() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 }
 
-private enum WhatsNewViewStrings {
-    static let whatsNew = String(localized: "What's New")
-    static let versionFormat = String(localized: "Version %@")
-    static let buildFormat = String(localized: "Build %@")
-    static let close = String(localized: "Close")
-    static let continueLabel = String(localized: "Continue")
-
-    static let releaseEyebrow = String(localized: "Release Notes")
-    static let releaseTitleFormat = String(localized: "StevePinyin %@")
-    static let releaseSummary = String(localized: "StevePinyin 3.0 is here with a brand-new design and a brand-new experience.")
-
-    static let searchMetric = String(localized: "Speed")
-    static let searchMetricValue = String(localized: "2x faster")
-    static let importMetric = String(localized: "Accuracy")
-    static let importMetricValue = String(localized: "+50%")
-
-    static let highlightsTitle = String(localized: "Update Board")
-    static let highlightsSubtitle = String(localized: "Six major updates in StevePinyin 3.0.")
-
-    static let releaseEyebrowBoard = String(localized: "3.0 Release")
-    static let releaseTitle = String(localized: "Brand-New Design")
-    static let releaseSummaryBoard = String(localized: "StevePinyin 3.0 goes live with a completely refreshed design language and overall experience.")
-    static let releaseDetailOne = String(localized: "StevePinyin 3.0 上线，全新的设计，全新的体验")
-
-    static let pinyinEyebrow = String(localized: "Pinyin")
-    static let pinyinTitle = String(localized: "Pinyin Page Fully Rebuilt")
-    static let pinyinSummary = String(localized: "The Pinyin page is now redesigned around direct-use cards for a faster workflow.")
-    static let pinyinDetailOne = String(localized: "Pinyin 页面完全重构，卡片设计点击即用")
-
-    static let avatarImportEyebrow = String(localized: "Avatar Import")
-    static let avatarImportTitle = String(localized: "A New Import Flow")
-    static let avatarImportSummary = String(localized: "The avatar import page now uses a more efficient and easier-to-follow process design.")
-    static let avatarImportDetailOne = String(localized: "导入头像页面完全重构，全新流程化设计更高效更好用")
-
-    static let speedEyebrow = String(localized: "Performance")
-    static let speedTitle = String(localized: "2x Faster Import Speed")
-    static let speedSummary = String(localized: "Import speed has been improved significantly across the flow.")
-    static let speedDetailOne = String(localized: "导入速度提升 2 倍")
-
-    static let accuracyEyebrow = String(localized: "Accuracy")
-    static let accuracyTitle = String(localized: "50% Better Pinyin Accuracy")
-    static let accuracySummary = String(localized: "Pinyin generation is now more reliable and produces better results.")
-    static let accuracyDetailOne = String(localized: "Pinyin 添加正确率提升 50%")
-
-    static let moreFeaturesEyebrow = String(localized: "More")
-    static let moreFeaturesTitle = String(localized: "More New Features")
-    static let moreFeaturesSummary = String(localized: "This release also expands what you can do across the app.")
-    static let moreFeaturesDetailOne = String(localized: "新增更多功能")
+private enum WhatsNewStrings {
+    static var titleFormat: String { String(localized: "whats_new_title_format") }
+    static var versionFormat: String { String(localized: "Version %@") }
+    static var viewFullReleaseNotes: String { String(localized: "whats_new_view_full_release_notes") }
+    static var continueTitle: String { String(localized: "Continue") }
+    static var close: String { String(localized: "Close") }
 }
 
-#Preview {
-    NavigationStack {
-        WhatsNewView()
-    }
+#Preview("Automatic") {
+    WhatsNewView(presentationMode: .automatic)
+}
+
+#Preview("Manual") {
+    WhatsNewView(presentationMode: .manual)
 }

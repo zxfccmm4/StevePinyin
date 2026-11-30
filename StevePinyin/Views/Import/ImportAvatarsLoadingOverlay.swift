@@ -5,63 +5,59 @@ struct ImportAvatarsLoadingOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.4)
+            Color.black.opacity(0.28)
                 .ignoresSafeArea()
 
-            VStack(spacing: 24) {
+            VStack(spacing: 18) {
                 ProgressView()
-                    .scaleEffect(1.5)
+                    .controlSize(.large)
 
-                VStack(spacing: 12) {
+                VStack(spacing: 6) {
                     Text(NSLocalizedString("Processing...", comment: ""))
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
 
                     if viewModel.currentProcessingContact.isEmpty == false {
-                        VStack(spacing: 6) {
-                            Text(NSLocalizedString("Currently processing:", comment: ""))
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.8))
+                        Text(viewModel.currentProcessingContact)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
 
-                            Text(viewModel.currentProcessingContact)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.white)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-
-                            if viewModel.totalContactsToProcess > 0 {
-                                Text(
-                                    String.localizedStringWithFormat(
-                                        NSLocalizedString("Contact %d of %d", comment: ""),
-                                        viewModel.currentProcessingIndex,
-                                        viewModel.totalContactsToProcess
-                                    )
+                        if viewModel.totalContactsToProcess > 0 {
+                            Text(
+                                String.localizedStringWithFormat(
+                                    NSLocalizedString("Contact %d of %d", comment: ""),
+                                    viewModel.currentProcessingIndex,
+                                    viewModel.totalContactsToProcess
                                 )
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.7))
-                            }
+                            )
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
                         }
-                        .padding(.horizontal, 16)
                     } else {
                         Text(NSLocalizedString("This may take a moment", comment: ""))
                             .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(.secondary)
                     }
                 }
 
                 if viewModel.downloadProgress > 0 {
-                    VStack(spacing: 8) {
+                    VStack(spacing: 6) {
                         ImportProgressBar(value: viewModel.downloadProgress)
-                            .frame(width: 240)
+                            .frame(width: 220)
 
-                        Text("\(Int(viewModel.downloadProgress * 100))%")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                        Text("\(Int((viewModel.downloadProgress * 100).rounded()))%")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
-            .padding(32)
-            .glassCard(cornerRadius: 20)
+            .padding(28)
+            .frame(maxWidth: 300)
+            .glassCard(cornerRadius: 28)
         }
         .transition(.opacity.animation(.easeInOut(duration: 0.2)))
     }

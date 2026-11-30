@@ -75,24 +75,25 @@ struct ImportAllContactsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: 18) {
                     headerPanel
                     filterPicker
-                    contactsPanel
+                    contactsSection
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
                 .padding(.bottom, 28)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(NSLocalizedString("Contact Queue", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button(NSLocalizedString("Done", comment: "")) {
                         dismiss()
                     }
                     .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                 }
             }
         }
@@ -101,39 +102,39 @@ struct ImportAllContactsSheet: View {
     }
 
     private var headerPanel: some View {
-        ImportSubpanel(tint: .blue) {
+        GlassSectionCard(cornerRadius: 26, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(NSLocalizedString("Review Queue", comment: ""))
-                    .font(.headline.weight(.semibold))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(NSLocalizedString("Review Queue", comment: ""))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
 
-                Text(NSLocalizedString("Use the segmented filter to compare every contact, contacts that already have avatars, and contacts still waiting for avatar coverage.", comment: ""))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(NSLocalizedString("Use the segmented filter to compare every contact, contacts that already have avatars, and contacts still waiting for avatar coverage.", comment: ""))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-                HStack(spacing: 10) {
-                    ImportStatusChip(
+                HStack(spacing: 8) {
+                    GlassMetricBadge(
                         title: NSLocalizedString("All", comment: ""),
                         value: "\(contacts.count)",
                         systemImage: "person.2.fill",
-                        tint: .blue,
-                        fillsWidth: true
+                        tint: .blue
                     )
 
-                    ImportStatusChip(
+                    GlassMetricBadge(
                         title: NSLocalizedString("Matched", comment: ""),
                         value: "\(contactsWithAvatars.count)",
                         systemImage: "checkmark.circle.fill",
-                        tint: .green,
-                        fillsWidth: true
+                        tint: .green
                     )
 
-                    ImportStatusChip(
+                    GlassMetricBadge(
                         title: NSLocalizedString("Unmatched", comment: ""),
                         value: "\(contactsWithoutAvatars.count)",
                         systemImage: "hourglass",
-                        tint: .orange,
-                        fillsWidth: true
+                        tint: .orange
                     )
                 }
             }
@@ -149,34 +150,29 @@ struct ImportAllContactsSheet: View {
         .pickerStyle(.segmented)
     }
 
-    private var contactsPanel: some View {
-        ImportSubpanel(tint: filterMode.tint) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(filterMode.panelTitle)
-                        .font(.headline.weight(.semibold))
+    private var contactsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(filterMode.panelTitle) {
+                Text("\(filteredContacts.count)")
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(filterMode.tint)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(filterMode.tint.opacity(0.12), in: Capsule())
+            }
 
-                    Spacer()
-
-                    ImportStatusChip(
-                        title: NSLocalizedString("Shown", comment: ""),
-                        value: "\(filteredContacts.count)",
-                        systemImage: "line.3.horizontal.decrease.circle",
-                        tint: filterMode.tint,
-                        fixedWidth: 100
-                    )
-                }
-
-                if filteredContacts.isEmpty {
-                    ImportEmptyStateView(
-                        icon: "person.slash",
-                        message: NSLocalizedString("No contacts match this filter.", comment: ""),
-                        action: { filterMode = .all },
-                        actionLabel: NSLocalizedString("Show All", comment: "")
-                    )
-                } else {
+            if filteredContacts.isEmpty {
+                ImportEmptyStateView(
+                    icon: "person.slash",
+                    message: NSLocalizedString("No contacts match this filter.", comment: ""),
+                    action: { filterMode = .all },
+                    actionLabel: NSLocalizedString("Show All", comment: "")
+                )
+            } else {
+                GlassSectionCard(cornerRadius: 26, padding: 14) {
                     LazyVStack(spacing: 10) {
-                        ForEach(filteredContacts, id: \.identifier) { contact in
+                        ForEach(filteredContacts, id: \.stableIdentifier) { contact in
                             SimpleImportContactRow(contact: contact)
                         }
                     }

@@ -17,6 +17,7 @@ struct AvatarPackageSelector: View {
     @State private var debugDetailPackage: AvatarPackage?
     #endif
     @Environment(\.dismiss) private var dismiss
+    @Namespace private var zoomNamespace
 
     var isMultiSelectMode: Bool = true
 
@@ -86,71 +87,69 @@ struct AvatarPackageSelector: View {
             Group {
                 if viewModel.savedPackages.isEmpty {
                     ScrollView {
-                        GlassEffectContainer(spacing: 18) {
-                            emptyStateView
-                                .padding(.horizontal, 16)
-                                .padding(.top, 28)
-                        }
+                        emptyStateView
+                            .padding(.horizontal, 16)
+                            .padding(.top, 24)
                     }
                 } else {
                     ScrollView {
-                        GlassEffectContainer(spacing: 16) {
-                            VStack(spacing: 16) {
-                                categoryPickerSection
+                        VStack(spacing: 16) {
+                            categoryPickerSection
 
-                                if filteredPackages.isEmpty {
-                                    ContentUnavailableView.search(text: searchText)
-                                        .padding(.top, 28)
-                                } else {
-                                    LazyVGrid(columns: gridColumns, spacing: AvatarPackageGridConstants.spacing) {
-                                        ForEach(filteredPackages) { package in
-                                            let isNewlyImported = package.id == newlyImportedPackageId
+                            if filteredPackages.isEmpty {
+                                ContentUnavailableView.search(text: searchText)
+                                    .padding(.top, 28)
+                            } else {
+                                LazyVGrid(columns: gridColumns, spacing: AvatarPackageGridConstants.spacing) {
+                                    ForEach(filteredPackages) { package in
+                                        let isNewlyImported = package.id == newlyImportedPackageId
 
-                                            if isMultiSelectMode {
-                                                GridMultiSelectCard(
-                                                    package: package,
-                                                    isSelected: selectedPackageIDs.contains(package.id),
-                                                    isNewlyImported: isNewlyImported,
-                                                    onToggle: {
-                                                        HapticManager.light()
-                                                        viewModel.togglePackageSelection(package)
-                                                    },
-                                                    onDelete: {
-                                                        viewModel.deletePackage(package)
-                                                    }
-                                                )
-                                                .appEntityIdentifier(
-                                                    EntityIdentifier(for: AvatarPackageEntity.self, identifier: package.id)
-                                                )
-                                            } else {
-                                                GridPackageCard(
-                                                    package: package,
-                                                    isNewlyImported: isNewlyImported,
-                                                    onSelect: {
-                                                        HapticManager.light()
-                                                        viewModel.selectPackage(package)
-                                                        dismiss()
-                                                    },
-                                                    onDelete: {
-                                                        viewModel.deletePackage(package)
-                                                    }
-                                                )
-                                                .appEntityIdentifier(
-                                                    EntityIdentifier(for: AvatarPackageEntity.self, identifier: package.id)
-                                                )
-                                            }
+                                        if isMultiSelectMode {
+                                            GridMultiSelectCard(
+                                                package: package,
+                                                isSelected: selectedPackageIDs.contains(package.id),
+                                                isNewlyImported: isNewlyImported,
+                                                zoomNamespace: zoomNamespace,
+                                                onToggle: {
+                                                    HapticManager.light()
+                                                    viewModel.togglePackageSelection(package)
+                                                },
+                                                onDelete: {
+                                                    viewModel.deletePackage(package)
+                                                }
+                                            )
+                                            .appEntityIdentifier(
+                                                EntityIdentifier(for: AvatarPackageEntity.self, identifier: package.id)
+                                            )
+                                        } else {
+                                            GridPackageCard(
+                                                package: package,
+                                                isNewlyImported: isNewlyImported,
+                                                zoomNamespace: zoomNamespace,
+                                                onSelect: {
+                                                    HapticManager.light()
+                                                    viewModel.selectPackage(package)
+                                                    dismiss()
+                                                },
+                                                onDelete: {
+                                                    viewModel.deletePackage(package)
+                                                }
+                                            )
+                                            .appEntityIdentifier(
+                                                EntityIdentifier(for: AvatarPackageEntity.self, identifier: package.id)
+                                            )
                                         }
                                     }
                                 }
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 8)
-                            .padding(.bottom, 24)
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        .padding(.bottom, 28)
                     }
                 }
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(
                 isMultiSelectMode
                     ? NSLocalizedString("Select Avatar Packages", comment: "")
@@ -170,31 +169,28 @@ struct AvatarPackageSelector: View {
                     }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 10) {
-                        Menu {
-                            ForEach(SortOption.allCases, id: \.self) { option in
-                                Button {
-                                    HapticManager.selection()
-                                    selectedSortOption = option
-                                } label: {
-                                    Label(option.title, systemImage: option.icon)
-                                    if selectedSortOption == option {
-                                        Image(systemName: "checkmark")
-                                    }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu {
+                        ForEach(SortOption.allCases, id: \.self) { option in
+                            Button {
+                                HapticManager.selection()
+                                selectedSortOption = option
+                            } label: {
+                                Label(option.title, systemImage: option.icon)
+                                if selectedSortOption == option {
+                                    Image(systemName: "checkmark")
                                 }
                             }
-                        } label: {
-                            Image(systemName: "arrow.up.arrow.down.circle")
-                                .symbolRenderingMode(.hierarchical)
                         }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
 
-                        Button {
-                            HapticManager.light()
-                            showingImportSheet = true
-                        } label: {
-                            Image(systemName: "plus.circle.fill")
-                        }
+                    Button {
+                        HapticManager.light()
+                        showingImportSheet = true
+                    } label: {
+                        Image(systemName: "plus")
                     }
                 }
 
@@ -227,6 +223,7 @@ struct AvatarPackageSelector: View {
         #if DEBUG
         .sheet(item: $debugDetailPackage) { package in
             PackageDetailView(package: package, selectedIcons: .constant([:]))
+                .zoomTransitionDestination(sourceID: package.id, in: zoomNamespace)
         }
         #endif
         .task {
@@ -273,20 +270,22 @@ struct AvatarPackageSelector: View {
     }
 
     private var emptyStateView: some View {
-        GlassSectionCard(cornerRadius: 26, padding: 28, tint: .blue) {
-            VStack(spacing: 20) {
-                Image(systemName: "folder.badge.plus")
-                    .font(.system(size: 52, weight: .semibold))
-                    .foregroundStyle(.blue)
-                    .frame(width: 84, height: 84)
-                    .glassCapsule(tint: .blue)
+        GlassSectionCard(cornerRadius: 26, padding: 28) {
+            VStack(spacing: 18) {
+                SystemIconBadge(
+                    systemImage: "folder.badge.plus",
+                    tint: .blue,
+                    size: 60,
+                    cornerRadius: 18,
+                    style: .tinted
+                )
 
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     Text(NSLocalizedString("No packages yet", comment: ""))
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .font(.title3.weight(.bold))
 
                     Text(NSLocalizedString("Import your first avatar package to get started", comment: ""))
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -295,13 +294,13 @@ struct AvatarPackageSelector: View {
                     HapticManager.medium()
                     showingImportSheet = true
                 } label: {
-                    Label(NSLocalizedString("Import Package", comment: ""), systemImage: "plus.circle.fill")
-                        .font(.system(.headline, design: .rounded, weight: .semibold))
+                    Label(NSLocalizedString("Import Package", comment: ""), systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 10)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(.blue)
+                .buttonBorderShape(.capsule)
             }
             .frame(maxWidth: .infinity)
         }
@@ -309,7 +308,7 @@ struct AvatarPackageSelector: View {
 
     private func highlightNewlyImportedPackage(_ packageId: String) {
         highlightResetTask?.cancel()
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
+        withAnimation(.snappy(duration: 0.35)) {
             newlyImportedPackageId = packageId
         }
         highlightResetTask = Task {

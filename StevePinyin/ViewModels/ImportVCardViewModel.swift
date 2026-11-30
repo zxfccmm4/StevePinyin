@@ -73,12 +73,23 @@ final class ImportVCardViewModel {
         guard await ensureContactAccess() else { return }
 
         do {
-            let data = try await service.downloadData(from: url)
+            let data: Data
+            do {
+                data = try await service.downloadData(from: url)
+            } catch is CancellationError {
+                return
+            } catch VCardImportError.emptyData {
+                presentAlert(String(localized: "no_data_received"), tone: .info)
+                return
+            } catch {
+                presentAlert(String(format: String(localized: "china_download_failed"), error.localizedDescription))
+                return
+            }
 
             importPhase = NSLocalizedString("Importing contacts...", comment: "")
             batchCoordinator.updateTask(id: taskID, processedCount: 0, totalCount: 0, subtitle: importPhase)
 
-            let contacts = try await service.importContactsWithProgress(from: data) { [weak self] current, total in
+            let outcome = try await service.importContactsDetailedWithProgress(from: data) { [weak self] current, total in
                 self?.importProgress = current
                 self?.importTotal = total
                 self?.batchCoordinator.updateTask(
@@ -89,7 +100,7 @@ final class ImportVCardViewModel {
                 )
             }
 
-            showImportSuccess(contacts)
+            showImportSuccess(outcome)
         } catch is CancellationError {
             return
         } catch VCardImportError.emptyData {
@@ -98,8 +109,10 @@ final class ImportVCardViewModel {
             presentAlert(localized("No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
             presentAlert(localized("Permission Denied"), tone: .permission)
+        } catch let error as VCardImportError {
+            presentAlert(error.localizedDescription, tone: .error)
         } catch {
-            presentAlert(String(format: String(localized: "china_download_failed"), error.localizedDescription))
+            presentAlert(localizedFormat("Import Failed", error.localizedDescription))
         }
     }
 
@@ -126,14 +139,16 @@ final class ImportVCardViewModel {
         guard await ensureContactAccess() else { return }
 
         do {
-            let contacts = try await service.importContacts(fromFileURL: fileURL)
-            showImportSuccess(contacts)
+            let outcome = try await service.importContactsDetailed(fromFileURL: fileURL)
+            showImportSuccess(outcome)
         } catch VCardImportError.emptyFile {
             presentAlert(localized("Empty File"), tone: .info)
         } catch VCardImportError.noContacts {
             presentAlert(localized("No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
             presentAlert(localized("Permission Denied"), tone: .permission)
+        } catch let error as VCardImportError {
+            presentAlert(error.localizedDescription, tone: .error)
         } catch {
             presentAlert(localizedFormat("Import Failed", error.localizedDescription))
         }
@@ -178,17 +193,29 @@ final class ImportVCardViewModel {
         guard await ensureContactAccess() else { return }
 
         do {
-            let data = try await service.downloadData(from: url)
-            let contacts = try await service.importContacts(from: data)
-            showImportSuccess(contacts)
+            let data: Data
+            do {
+                data = try await service.downloadData(from: url)
+            } catch VCardImportError.emptyData {
+                presentAlert(emptyDataMessage, tone: .info)
+                return
+            } catch {
+                presentAlert(downloadFailureMessage(error))
+                return
+            }
+
+            let outcome = try await service.importContactsDetailed(from: data)
+            showImportSuccess(outcome)
         } catch VCardImportError.emptyData {
             presentAlert(emptyDataMessage, tone: .info)
         } catch VCardImportError.noContacts {
             presentAlert(localized("No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
             presentAlert(localized("Permission Denied"), tone: .permission)
+        } catch let error as VCardImportError {
+            presentAlert(error.localizedDescription, tone: .error)
         } catch {
-            presentAlert(downloadFailureMessage(error))
+            presentAlert(localizedFormat("Import Failed", error.localizedDescription))
         }
     }
 
@@ -218,11 +245,17 @@ final class ImportVCardViewModel {
         }
     }
 
-    private func showImportSuccess(_ contacts: [CNContact]) {
+    private func showImportSuccess(_ outcome: VCardImportOutcome) {
         withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
-            importedContacts = contacts
+            importedContacts = outcome.contacts
         }
-        presentAlert(localizedFormat("Import Success", contacts.count), tone: .success)
+        if outcome.importedToGroup {
+            presentAlert(localizedFormat("Import Success", outcome.contacts.count), tone: .success)
+        } else {
+            let base = localizedFormat("Successfully imported %d contacts", outcome.contacts.count)
+            let note = String(localized: "vcard_import_no_group_fallback_note")
+            presentAlert("\(base)\n\(note)", tone: .success)
+        }
     }
 
     private func presentAlert(_ message: String, tone: ModernAlertTone = .error) {
@@ -236,6 +269,6 @@ final class ImportVCardViewModel {
     }
 
     private func localizedFormat(_ key: String, _ arguments: CVarArg...) -> String {
-        String(format: NSLocalizedString(key, comment: ""), arguments)
+        String(format: NSLocalizedString(key, comment: ""), arguments: arguments)
     }
 }

@@ -4,15 +4,17 @@ struct DuplicateResultsSummaryCard: View {
     @Bindable var duplicateManager: DuplicateContactManager
 
     var body: some View {
-        GlassSectionCard(cornerRadius: 24, padding: 18, tint: .orange) {
+        GlassSectionCard(cornerRadius: 26, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("\(duplicateManager.duplicateResult.duplicateGroups.count) \(NSLocalizedString("Duplicate Groups", comment: ""))")
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.headline)
+                            .monospacedDigit()
 
                         Text("\(duplicateManager.duplicateResult.totalDuplicates) \(NSLocalizedString("Total Duplicates", comment: ""))")
-                            .font(.system(.caption, design: .rounded))
+                            .font(.footnote)
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
 
@@ -56,27 +58,22 @@ struct DuplicateGroupCard: View {
     @Binding var group: DuplicateGroup
 
     var body: some View {
-        GlassSectionCard(cornerRadius: 22, padding: 16) {
+        GlassSectionCard(cornerRadius: 24, padding: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: group.duplicateType.icon)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(
-                            LinearGradient(
-                                colors: [.orange, .red],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        )
+                    SystemIconBadge(
+                        systemImage: group.duplicateType.icon,
+                        tint: .orange,
+                        size: 36,
+                        cornerRadius: 10,
+                        style: .tinted
+                    )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(group.duplicateType.displayName)
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                         Text(group.matchingValue)
-                            .font(.system(.caption, design: .rounded))
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -134,7 +131,7 @@ struct DuplicateContactRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayTitle)
-                        .font(.system(.body, design: .rounded, weight: .medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
 
                     if !contact.name.isEmpty, !contact.company.isEmpty {
@@ -155,20 +152,25 @@ struct DuplicateContactRow: View {
                 Spacer(minLength: 0)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(isSelected ? .red : .secondary)
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? .red : Color(.tertiaryLabel))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(
-                isSelected ? Color.red.opacity(0.12) : Color(.tertiarySystemFill),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                isSelected ? Color.red.opacity(0.11) : Color(.tertiarySystemGroupedBackground),
+                in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
             )
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileRowButtonStyle())
         .swipeActions(edge: .trailing) {
-            Button(isSelected ? "取消标记" : "标记删除", action: onToggle)
+            Button(
+                isSelected
+                    ? String(localized: "duplicate_unmark_delete")
+                    : String(localized: "duplicate_mark_delete"),
+                action: onToggle
+            )
                 .tint(isSelected ? .gray : .red)
         }
     }
@@ -207,7 +209,7 @@ struct DuplicateSelectionMenu: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: isAllSelected ? "checkmark.circle.fill" : (isSomeSelected ? "minus.circle.fill" : "circle"))
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(isAllSelected || isSomeSelected ? .orange : .secondary)
 
                 Text(
@@ -215,16 +217,16 @@ struct DuplicateSelectionMenu: View {
                         ? NSLocalizedString("Deselect All", comment: "")
                         : NSLocalizedString("Select All", comment: "")
                 )
-                .font(.system(.caption, design: .rounded, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
 
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 11)
-            .padding(.vertical, 7)
-            .glassCapsule(interactive: true)
+            .padding(.vertical, 6)
+            .background(Color(.tertiarySystemGroupedBackground), in: Capsule())
         }
         .buttonStyle(.plain)
     }

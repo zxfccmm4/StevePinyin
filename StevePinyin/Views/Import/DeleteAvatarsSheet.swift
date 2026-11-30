@@ -8,54 +8,64 @@ struct DeleteAvatarsSheet: View {
     @State private var searchText = ""
 
     private var filteredContacts: [CNContact] {
-        if searchText.isEmpty {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty {
             return viewModel.contactsWithAvatars
         }
 
         return viewModel.contactsWithAvatars.filter { contact in
-            contact.deleteSheetDisplayName.localizedCaseInsensitiveContains(searchText)
+            contact.deleteSheetDisplayName.localizedCaseInsensitiveContains(query)
         }
+    }
+
+    private var isAllSelected: Bool {
+        !viewModel.contactsWithAvatars.isEmpty &&
+            viewModel.deleteSelections.count == viewModel.contactsWithAvatars.count
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                GlassEffectContainer(spacing: 14) {
-                    LazyVStack(spacing: 14) {
-                        headerPanel
+                LazyVStack(spacing: 18) {
+                    headerPanel
 
-                        if viewModel.isLoadingContacts {
-                            loadingPanel
-                        } else if viewModel.contactsWithAvatars.isEmpty {
-                            emptyPanel
-                        } else {
-                            ForEach(filteredContacts, id: \.stableIdentifier) { contact in
-                                DeleteContactRow(
-                                    contact: contact,
-                                    isSelected: viewModel.isDeleteSelected(for: contact),
-                                    onToggle: {
-                                        HapticManager.selection()
-                                        viewModel.toggleDeleteSelection(for: contact)
-                                    }
-                                )
-                            }
+                    if viewModel.isLoadingContacts {
+                        loadingPanel
+                    } else if viewModel.contactsWithAvatars.isEmpty {
+                        emptyPanel
+                    } else if filteredContacts.isEmpty {
+                        GlassSectionCard(cornerRadius: 26, padding: 20) {
+                            ContentUnavailableView.search(text: searchText)
                         }
+                    } else {
+                        contactsListCard
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 16)
+                .padding(.top, 12)
                 .padding(.bottom, 28)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(NSLocalizedString("Delete Avatars", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
+            .searchToolbarBehavior(.minimize)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    toolbarCancelButton
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("Cancel", comment: "")) {
+                        viewModel.deselectAllForDeletion()
+                        dismiss()
+                    }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    toolbarDeleteButton
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
+                        showingDeleteConfirmation = true
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(.red)
+                    .disabled(viewModel.deleteSelections.isEmpty)
                 }
             }
             .confirmationDialog(
@@ -84,111 +94,107 @@ struct DeleteAvatarsSheet: View {
         }
     }
 
-    private var toolbarCancelButton: some View {
-        Button(NSLocalizedString("Cancel", comment: "")) {
-            viewModel.deselectAllForDeletion()
-            dismiss()
-        }
-        .buttonStyle(.glass)
-    }
-
-    private var toolbarDeleteButton: some View {
-        Button(NSLocalizedString("Delete", comment: "")) {
-            showingDeleteConfirmation = true
-        }
-        .buttonStyle(.glassProminent)
-        .tint(.red)
-        .disabled(viewModel.deleteSelections.isEmpty)
-    }
-
     private var headerPanel: some View {
-        ImportSubpanel(tint: .red) {
+        GlassSectionCard(cornerRadius: 26, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(NSLocalizedString("Avatar Cleanup", comment: ""))
-                            .font(.headline.weight(.semibold))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
 
                         Text(NSLocalizedString("Choose which contacts should lose their current avatars before applying a new look.", comment: ""))
-                            .font(.subheadline)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
 
-                    Button {
-                        if viewModel.deleteSelections.count == viewModel.contactsWithAvatars.count {
-                            viewModel.deselectAllForDeletion()
-                        } else {
-                            viewModel.selectAllForDeletion()
+                    if viewModel.contactsWithAvatars.isEmpty == false {
+                        Button {
+                            HapticManager.selection()
+                            if isAllSelected {
+                                viewModel.deselectAllForDeletion()
+                            } else {
+                                viewModel.selectAllForDeletion()
+                            }
+                        } label: {
+                            Label(
+                                isAllSelected
+                                    ? NSLocalizedString("Deselect", comment: "")
+                                    : NSLocalizedString("Select All", comment: ""),
+                                systemImage: isAllSelected ? "minus.circle" : "checkmark.circle"
+                            )
+                            .font(.caption.weight(.semibold))
                         }
-                    } label: {
-                        Label(
-                            viewModel.deleteSelections.count == viewModel.contactsWithAvatars.count
-                                ? NSLocalizedString("Deselect", comment: "")
-                                : NSLocalizedString("Select All", comment: ""),
-                            systemImage: viewModel.deleteSelections.count == viewModel.contactsWithAvatars.count
-                                ? "minus.circle"
-                                : "checkmark.circle"
-                        )
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.primary)
-                    .glassCapsule(interactive: true)
                 }
 
-                HStack(spacing: 10) {
-                    ImportStatusChip(
+                HStack(spacing: 8) {
+                    GlassMetricBadge(
                         title: NSLocalizedString("Selected", comment: ""),
                         value: "\(viewModel.deleteSelections.count)",
                         systemImage: "checkmark.circle.fill",
                         tint: .red
                     )
 
-                    ImportStatusChip(
+                    GlassMetricBadge(
                         title: NSLocalizedString("Available", comment: ""),
                         value: "\(viewModel.contactsWithAvatars.count)",
                         systemImage: "person.crop.circle.fill",
                         tint: .blue
                     )
                 }
+            }
+        }
+    }
 
-                if viewModel.contactsWithAvatars.isEmpty == false {
-                    ImportGlassSearchField(
-                        text: $searchText,
-                        prompt: NSLocalizedString("Search contacts", comment: ""),
-                        tint: .red
+    private var contactsListCard: some View {
+        GlassSectionCard(cornerRadius: 26, padding: 10) {
+            LazyVStack(spacing: 4) {
+                ForEach(Array(filteredContacts.enumerated()), id: \.element.stableIdentifier) { index, contact in
+                    DeleteContactRow(
+                        contact: contact,
+                        isSelected: viewModel.isDeleteSelected(for: contact),
+                        onToggle: {
+                            HapticManager.selection()
+                            viewModel.toggleDeleteSelection(for: contact)
+                        }
                     )
+
+                    if index < filteredContacts.count - 1 {
+                        InsetRowDivider(leadingInset: 66)
+                    }
                 }
             }
         }
     }
 
-
     private var loadingPanel: some View {
-        ImportSubpanel(tint: .red) {
-            HStack(spacing: 16) {
+        GlassSectionCard(cornerRadius: 26, padding: 18) {
+            HStack(spacing: 14) {
                 ZStack {
                     Circle()
-                        .fill(Color.white.opacity(0.001))
-                        .frame(width: 52, height: 52)
-                        .glassCapsule()
+                        .fill(Color.red.opacity(0.12))
+                        .frame(width: 44, height: 44)
 
                     ProgressView()
                         .tint(.red)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(NSLocalizedString("Loading contacts...", comment: ""))
-                        .font(.headline.weight(.semibold))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
 
                     Text(NSLocalizedString("Scanning your contacts for existing avatars that can be removed.", comment: ""))
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -205,18 +211,18 @@ struct DeleteAvatarsSheet: View {
 
     private var deleteProgressOverlay: some View {
         ZStack {
-            Color.black.opacity(0.36)
+            Color.black.opacity(0.28)
                 .ignoresSafeArea()
 
-            GlassSectionCard(cornerRadius: 28, padding: 32, tint: .red) {
-                VStack(spacing: 20) {
+            GlassEffectContainer {
+                VStack(spacing: 16) {
                     ProgressView()
                         .controlSize(.large)
                         .tint(.red)
 
-                    VStack(spacing: 8) {
+                    VStack(spacing: 6) {
                         Text(NSLocalizedString("Deleting Avatars...", comment: ""))
-                            .font(.system(.headline, design: .rounded, weight: .bold))
+                            .font(.headline)
                             .foregroundStyle(.primary)
 
                         if viewModel.totalContactsToProcess > 0 {
@@ -227,14 +233,17 @@ struct DeleteAvatarsSheet: View {
                                     viewModel.totalContactsToProcess
                                 )
                             )
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(.subheadline)
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                         }
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .frame(maxWidth: 280)
+                .glassCard(cornerRadius: 28, tint: .red)
             }
-            .frame(maxWidth: 300)
         }
         .transition(.opacity.animation(.easeInOut(duration: 0.2)))
     }
@@ -257,41 +266,47 @@ struct DeleteContactRow: View {
 
     var body: some View {
         Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
+            withAnimation(.snappy(duration: 0.2)) {
                 onToggle()
             }
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 avatarView
                 contactInfo
-                Spacer()
+                Spacer(minLength: 8)
                 selectionView
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
+            .background {
+                if isSelected {
+                    ConcentricRectangle(corners: .concentric(minimum: 16), isUniform: true)
+                        .fill(Color.red.opacity(0.08))
+                }
+            }
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .glassCard(cornerRadius: 20, tint: isSelected ? .red : nil, interactive: true)
+        .buttonStyle(TactileRowButtonStyle())
     }
 
     private var avatarView: some View {
         AvatarThumbnailView(
             source: .contact(contact, fallbackText: contact.deleteSheetDisplayName),
-            size: 52,
+            size: 46,
             tint: .red
         )
         .overlay {
             if isSelected {
                 Circle()
-                    .strokeBorder(.red, lineWidth: 2.5)
+                    .strokeBorder(.red, lineWidth: 2)
             }
         }
     }
 
     private var contactInfo: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(contact.deleteSheetDisplayName)
-                .font(.system(.body, design: .rounded, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(isSelected ? .red : .primary)
                 .lineLimit(1)
 
@@ -301,37 +316,22 @@ struct DeleteContactRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-
-            Label(NSLocalizedString("Has Avatar", comment: ""), systemImage: "photo.circle.fill")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.blue)
         }
     }
 
     private var selectionView: some View {
-        ZStack {
-            Circle()
-                .strokeBorder(isSelected ? .red : Color(.systemGray4), lineWidth: 2)
-                .frame(width: 28, height: 28)
-
-            if isSelected {
-                Circle()
-                    .fill(.red)
-                    .frame(width: 18, height: 18)
-                    .overlay(
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                    )
-            }
-        }
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isSelected)
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .foregroundStyle(isSelected ? .red : Color(.tertiaryLabel))
+            .symbolEffect(.bounce, value: isSelected)
     }
 }
 
 private extension CNContact {
     var deleteSheetDisplayName: String {
-        let name = [givenName, familyName]
+        let given = isKeyAvailable(CNContactGivenNameKey) ? givenName : ""
+        let family = isKeyAvailable(CNContactFamilyNameKey) ? familyName : ""
+        let name = [given, family]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) && organizationName.isEmpty == false
@@ -352,7 +352,9 @@ private extension CNContact {
     }
 
     var deleteSheetSecondaryLine: String? {
-        let name = [givenName, familyName]
+        let given = isKeyAvailable(CNContactGivenNameKey) ? givenName : ""
+        let family = isKeyAvailable(CNContactFamilyNameKey) ? familyName : ""
+        let name = [given, family]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) && organizationName.isEmpty == false
@@ -362,21 +364,6 @@ private extension CNContact {
         }
 
         return nil
-    }
-
-    var deleteSheetInitials: String {
-        let first = givenName.first.map(String.init) ?? ""
-        let last = familyName.first.map(String.init) ?? ""
-
-        if first.isEmpty == false || last.isEmpty == false {
-            return "\(first)\(last)".uppercased()
-        }
-
-        if isKeyAvailable(CNContactOrganizationNameKey) && organizationName.isEmpty == false {
-            return String(organizationName.prefix(2)).uppercased()
-        }
-
-        return "?"
     }
 }
 

@@ -11,10 +11,13 @@ import SwiftUI
 import UIKit
 
 struct AboutView: View {
+    var onShowWhatsNew: (() -> Void)? = nil
+
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("avatarIntelligenceMode") private var intelligenceModeRawValue: String = AvatarIntelligenceMode.system.rawValue
     @State private var confettiCounter = 0
+    @State private var isShowWhatsNewFallback = false
     @State private var isShowPrivacyPolicy = false
     @State private var isShowT9ProblemSolving = false
     @State private var isShowAvatarPackSubmission = false
@@ -39,30 +42,31 @@ struct AboutView: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 18) {
-                VStack(spacing: 18) {
-                    heroCard
-                    intelligenceCard
-                    shortcutsCard
-                    quickActionsCard
-                    connectCard
-                    thanksCard
-                    footerButton
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
+            VStack(alignment: .leading, spacing: 18) {
+                luminousAppHeroCard
+                intelligenceSection
+                shortcutsSection
+                quickActionsSection
+                connectSection
+                thanksSection
+                footerButton
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
         .navigationTitle(String(localized: "About"))
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .confettiCannon(
             counter: $confettiCounter,
             colors: [.red, .orange, .yellow, .green, .blue, .purple, .pink],
             confettiSize: 12,
             radius: 500
         )
+        .sheet(isPresented: $isShowWhatsNewFallback) {
+            WhatsNewView(presentationMode: .manual)
+        }
         .sheet(isPresented: $isShowPrivacyPolicy) {
             PrivacyPolicyView { isShowPrivacyPolicy = false }
         }
@@ -74,56 +78,67 @@ struct AboutView: View {
         }
     }
 
-    private var heroCard: some View {
-        GlassSectionCard(cornerRadius: 26, tint: .blue) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 16) {
-                    Button {
-                        confettiCounter += 1
-                        HapticManager.medium()
-                    } label: {
-                        Image("AppLogo")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 68, height: 68)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
+    /// Pearlescent sunlit hero harmonizing naturally with the glossy sky-blue AppLogo.
+    private var luminousAppHeroCard: some View {
+        LuminousHeroCard(cornerRadius: 28, padding: 18, accent: .blue) {
+            HStack(alignment: .center, spacing: 16) {
+                Button {
+                    confettiCounter += 1
+                    HapticManager.medium()
+                } label: {
+                    Image("AppLogo")
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .shadow(color: Color.blue.opacity(colorScheme == .dark ? 0.35 : 0.20), radius: 10, x: 0, y: 4)
+                }
+                .buttonStyle(TactileSurfaceButtonStyle())
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Text(appDisplayName)
-                                .font(.system(.title2, design: .rounded, weight: .bold))
-                            Text(versionText)
-                                .font(.system(.caption, design: .rounded, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color(.secondarySystemFill), in: Capsule())
-                        }
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(appDisplayName)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.primary)
 
-                        Text(String(localized: "Pinyin tools, contact cleanup, and avatar workflows designed for modern iPhone habits."))
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundStyle(.secondary)
+                        Text(versionText)
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.blue)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(Color.blue.opacity(0.12), in: Capsule())
                     }
+
+                    Text(String(localized: "about_app_tagline"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 8) {
-                    GlassMetricBadge(title: "iOS 27", value: "AI 驱动", systemImage: "apple.intelligence", tint: .purple)
-                    GlassMetricBadge(title: "T9 增强", value: "多音字", systemImage: "keyboard.fill", tint: .green)
-                    GlassMetricBadge(title: "界面材质", value: "液态玻璃", systemImage: "sparkles", tint: .blue)
-                }
+                Spacer(minLength: 0)
             }
         }
     }
 
-    private var intelligenceCard: some View {
-        GlassSectionCard(cornerRadius: 24, tint: .purple) {
-            VStack(alignment: .leading, spacing: 12) {
-                Label("Apple Intelligence 引擎", systemImage: "apple.intelligence")
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+    /// Signature iOS 26/27 Apple Intelligence iridescent hairline glow card.
+    private var intelligenceSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(String(localized: "about_intelligence_section_title"))
 
-                Picker("推理模式", selection: intelligenceMode) {
+            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Image(systemName: "apple.intelligence")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(StudioPalette.appleIntelligenceBorder)
+
+                    Text(String(localized: "about_intelligence_on_device"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+
+                Picker(String(localized: "about_intelligence_mode_picker"), selection: intelligenceMode) {
                     ForEach(AvatarIntelligenceMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
@@ -131,180 +146,225 @@ struct AboutView: View {
                 .pickerStyle(.segmented)
 
                 Text(intelligenceService.availabilitySummary(mode: intelligenceMode.wrappedValue))
-                    .font(.system(.caption, design: .rounded))
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                shape
+                    .fill(StudioPalette.surface)
+                    .overlay {
+                        shape.strokeBorder(
+                            StudioPalette.appleIntelligenceBorder,
+                            lineWidth: colorScheme == .dark ? 1.1 : 1.0
+                        )
+                        .opacity(colorScheme == .dark ? 0.55 : 0.45)
+                    }
+            }
+            .clipShape(shape)
+            .shadow(
+                color: colorScheme == .dark ? .clear : Color.purple.opacity(0.06),
+                radius: 10,
+                x: 0,
+                y: 4
+            )
         }
     }
 
-    private var shortcutsCard: some View {
-        GlassSectionCard(cornerRadius: 24, tint: .indigo) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label("Siri 与快捷指令", systemImage: "sparkles.rectangle.stack.fill")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-                    Spacer()
+    private var shortcutsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(String(localized: "about_shortcuts_section_title"))
+
+            GlassSectionCard(cornerRadius: 24, padding: 16, tint: .indigo) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(String(localized: "about_shortcuts_description"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
                     ShortcutsLink()
                         .shortcutsLinkStyle(.automaticOutline)
                 }
-
-                Text("支持免打开 App 直接通过 Siri 执行“添加通讯录拼音”、“开启 T9 搜索”、“检查重复联系人”与头像匹配。")
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    private var quickActionsCard: some View {
-        GlassSectionCard(cornerRadius: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "Quick Actions"))
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+    private var quickActionsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(String(localized: "Quick Actions"))
 
-                GlassRowButton(
-                    title: String(localized: "T9 Help"),
-                    subtitle: String(localized: "Troubleshoot number-keyboard searching and dialing."),
-                    systemImage: "keyboard.fill",
-                    tint: .green
-                ) {
-                    isShowT9ProblemSolving = true
-                }
-
-                Divider()
-
-                NavigationLink {
-                    PerformanceDiagnosticsView()
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "gauge.with.dots.needle.67percent")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
-                            .background(Color.cyan.gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("性能与诊断看板")
-                                .font(.system(.body, design: .rounded, weight: .semibold))
-                                .foregroundStyle(.primary)
-                            Text("查看 MetricKit 系统指标与各批处理任务的耗时详情")
-                                .font(.system(.caption, design: .rounded))
-                                .foregroundStyle(.secondary)
+            GlassSectionCard(cornerRadius: 24, padding: 14) {
+                VStack(spacing: 4) {
+                    GlassRowButton(
+                        title: String(localized: "What's New"),
+                        subtitle: String(localized: "Discover what's new in this update"),
+                        systemImage: "sparkles",
+                        tint: .indigo
+                    ) {
+                        if let onShowWhatsNew {
+                            onShowWhatsNew()
+                        } else {
+                            isShowWhatsNewFallback = true
                         }
-
-                        Spacer(minLength: 0)
-
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 8)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
 
-                Divider()
+                    InsetRowDivider()
 
-                GlassRowButton(
-                    title: String(localized: "Avatar Pack Submission"),
-                    subtitle: String(localized: "Share your own pack with the community."),
-                    systemImage: "person.crop.circle.badge.plus",
-                    tint: .pink
-                ) {
-                    isShowAvatarPackSubmission = true
-                }
-
-                Divider()
-
-                GlassRowButton(
-                    title: String(localized: "Privacy Policy"),
-                    subtitle: String(localized: "Review how StevePinyin handles your data and permissions."),
-                    systemImage: "lock.shield.fill",
-                    tint: .blue
-                ) {
-                    isShowPrivacyPolicy = true
-                }
-            }
-        }
-    }
-
-    private var connectCard: some View {
-        GlassSectionCard(cornerRadius: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "Connect"))
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-
-                GlassRowButton(
-                    title: String(localized: "Follow on Twitter"),
-                    subtitle: String(localized: "Product updates, experiments, and direct contact."),
-                    systemImage: "at",
-                    tint: .blue,
-                    trailingSystemImage: "arrow.up.forward"
-                ) {
-                    if let url = URL(string: "https://twitter.com/st7evechou") {
-                        openURL(url)
+                    GlassRowButton(
+                        title: String(localized: "T9 Help"),
+                        subtitle: String(localized: "Troubleshoot number-keyboard searching and dialing."),
+                        systemImage: "keyboard.fill",
+                        tint: .mint
+                    ) {
+                        isShowT9ProblemSolving = true
                     }
-                }
 
-                Divider()
+                    InsetRowDivider()
 
-                GlassRowButton(
-                    title: String(localized: "Join Telegram Group"),
-                    subtitle: String(localized: "Talk with other users and share suggestions."),
-                    systemImage: "paperplane.fill",
-                    tint: .cyan,
-                    trailingSystemImage: "arrow.up.forward"
-                ) {
-                    if let url = URL(string: "https://t.me/st7evee") {
-                        openURL(url)
+                    NavigationLink {
+                        PerformanceDiagnosticsView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            SystemIconBadge(
+                                systemImage: "gauge.with.dots.needle.67percent",
+                                tint: .cyan,
+                                size: 36,
+                                cornerRadius: 10,
+                                style: .filled
+                            )
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(String(localized: "about_perf_diagnostics_title"))
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+
+                                Text(String(localized: "about_perf_diagnostics_subtitle"))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            Spacer(minLength: 8)
+
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
                     }
-                }
+                    .buttonStyle(TactileRowButtonStyle())
 
-                Divider()
+                    InsetRowDivider()
 
-                GlassRowButton(
-                    title: String(localized: "Feedback"),
-                    subtitle: String(localized: "Send bug reports, ideas, or general feedback by email."),
-                    systemImage: "envelope.fill",
-                    tint: .orange,
-                    trailingSystemImage: "arrow.up.forward"
-                ) {
-                    if let url = URL(string: "mailto:stevepinyin@hotmail.com?subject=Feedback%20for%20StevePinyin") {
-                        openURL(url)
+                    GlassRowButton(
+                        title: String(localized: "Avatar Pack Submission"),
+                        subtitle: String(localized: "Share your own pack with the community."),
+                        systemImage: "person.crop.circle.badge.plus",
+                        tint: .pink
+                    ) {
+                        isShowAvatarPackSubmission = true
+                    }
+
+                    InsetRowDivider()
+
+                    GlassRowButton(
+                        title: String(localized: "Privacy Policy"),
+                        subtitle: String(localized: "Review how StevePinyin handles your data and permissions."),
+                        systemImage: "lock.shield.fill",
+                        tint: .blue
+                    ) {
+                        isShowPrivacyPolicy = true
                     }
                 }
             }
         }
     }
 
-    private var thanksCard: some View {
-        GlassSectionCard(cornerRadius: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "Special Thanks"))
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+    private var connectSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(String(localized: "Connect"))
 
-                GlassRowButton(
-                    title: "ConfettiSwiftUI",
-                    subtitle: String(localized: "Add beautiful confetti effects"),
-                    systemImage: "sparkles",
-                    tint: .purple,
-                    trailingSystemImage: "arrow.up.forward"
-                ) {
-                    if let url = URL(string: "https://github.com/simibac/ConfettiSwiftUI") {
-                        openURL(url)
+            GlassSectionCard(cornerRadius: 24, padding: 14) {
+                VStack(spacing: 4) {
+                    GlassRowButton(
+                        title: String(localized: "Follow on Twitter"),
+                        subtitle: String(localized: "Product updates, experiments, and direct contact."),
+                        systemImage: "at",
+                        tint: .blue,
+                        trailingSystemImage: "arrow.up.forward"
+                    ) {
+                        if let url = URL(string: "https://twitter.com/st7evechou") {
+                            openURL(url)
+                        }
+                    }
+
+                    InsetRowDivider()
+
+                    GlassRowButton(
+                        title: String(localized: "Join Telegram Group"),
+                        subtitle: String(localized: "Talk with other users and share suggestions."),
+                        systemImage: "paperplane.fill",
+                        tint: .cyan,
+                        trailingSystemImage: "arrow.up.forward"
+                    ) {
+                        if let url = URL(string: "https://t.me/st7evee") {
+                            openURL(url)
+                        }
+                    }
+
+                    InsetRowDivider()
+
+                    GlassRowButton(
+                        title: String(localized: "Feedback"),
+                        subtitle: String(localized: "Send bug reports, ideas, or general feedback by email."),
+                        systemImage: "envelope.fill",
+                        tint: .orange,
+                        trailingSystemImage: "arrow.up.forward"
+                    ) {
+                        if let url = URL(string: "mailto:stevepinyin@hotmail.com?subject=Feedback%20for%20StevePinyin") {
+                            openURL(url)
+                        }
                     }
                 }
+            }
+        }
+    }
 
-                Divider()
+    private var thanksSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitleHeader(String(localized: "Special Thanks"))
 
-                GlassRowButton(
-                    title: "vCards CN",
-                    subtitle: String(localized: "Import common Chinese contact avatars to enhance iOS calling and messaging experience"),
-                    systemImage: "person.text.rectangle.fill",
-                    tint: .indigo,
-                    trailingSystemImage: "arrow.up.forward"
-                ) {
-                    if let url = URL(string: "https://github.com/metowolf/vCards") {
-                        openURL(url)
+            GlassSectionCard(cornerRadius: 24, padding: 14) {
+                VStack(spacing: 4) {
+                    GlassRowButton(
+                        title: "ConfettiSwiftUI",
+                        subtitle: String(localized: "Add beautiful confetti effects"),
+                        systemImage: "sparkles",
+                        tint: .purple,
+                        trailingSystemImage: "arrow.up.forward"
+                    ) {
+                        if let url = URL(string: "https://github.com/simibac/ConfettiSwiftUI") {
+                            openURL(url)
+                        }
+                    }
+
+                    InsetRowDivider()
+
+                    GlassRowButton(
+                        title: "vCards CN",
+                        subtitle: String(localized: "Import common Chinese contact avatars to enhance iOS calling and messaging experience"),
+                        systemImage: "person.text.rectangle.fill",
+                        tint: .indigo,
+                        trailingSystemImage: "arrow.up.forward"
+                    ) {
+                        if let url = URL(string: "https://github.com/metowolf/vCards") {
+                            openURL(url)
+                        }
                     }
                 }
             }
@@ -312,21 +372,27 @@ struct AboutView: View {
     }
 
     private var footerButton: some View {
-        Button {
-            confettiCounter += 1
-            HapticManager.medium()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "heart.fill")
-                    .foregroundStyle(.red)
-                Text(String(localized: "Made with love by Steve"))
-                    .foregroundStyle(.secondary)
+        HStack {
+            Spacer(minLength: 0)
+            Button {
+                confettiCounter += 1
+                HapticManager.medium()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "heart.fill")
+                        .foregroundStyle(.pink)
+                    Text(String(localized: "Made with love by Steve"))
+                        .foregroundStyle(.secondary)
+                }
+                .font(.footnote.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
             }
-            .font(.system(.footnote, design: .rounded, weight: .medium))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.glass)
+        .padding(.top, 4)
     }
 }
 

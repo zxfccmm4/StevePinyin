@@ -10,14 +10,14 @@ import Foundation
 
 // MARK: - 导入头像 Intent
 struct ImportAvatarsIntent: AppIntent {
-    static let title: LocalizedStringResource = "导入联系人头像"
-    static let description = IntentDescription("打开头像导入流程，并按指定模式和头像包预填参数。")
+    static let title: LocalizedStringResource = "intent_import_avatars_title"
+    static let description = IntentDescription("intent_import_avatars_description")
     static let openAppWhenRun = true
 
-    @Parameter(title: "导入模式")
+    @Parameter(title: "intent_import_avatars_param_mode")
     var mode: AvatarImportModeIntentValue
 
-    @Parameter(title: "头像包")
+    @Parameter(title: "intent_import_avatars_param_package")
     var package: AvatarPackageEntity?
 
     init() {}
@@ -35,6 +35,6 @@ struct ImportAvatarsIntent: AppIntent {
             )
         }
 
-        return .result(dialog: "已打开头像导入流程。")
+        return .result(dialog: "intent_import_avatars_dialog")
     }
 }

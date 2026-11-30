@@ -10,11 +10,11 @@ import Foundation
 
 // MARK: - 匹配头像 Intent
 struct MatchAvatarsIntent: AppIntent {
-    static let title: LocalizedStringResource = "匹配联系人头像"
-    static let description = IntentDescription("在后台根据已保存头像包进行联系人头像匹配预检。")
+    static let title: LocalizedStringResource = "intent_match_avatars_title"
+    static let description = IntentDescription("intent_match_avatars_description")
     static let openAppWhenRun = false
 
-    @Parameter(title: "头像包")
+    @Parameter(title: "intent_match_avatars_param_package")
     var package: AvatarPackageEntity?
 
     init() {}

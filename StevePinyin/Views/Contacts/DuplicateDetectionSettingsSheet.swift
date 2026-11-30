@@ -7,21 +7,47 @@ struct DetectionSettingsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                GlassEffectContainer(spacing: 16) {
-                    VStack(spacing: 16) {
-                        heroCard
-                        rulesSection
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(DetectionSettingsStrings.tuneHowDuplicateMatchingWorks)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitleHeader(DetectionSettingsStrings.selectDetectionTypes)
+
+                        GlassSectionCard(cornerRadius: 26, padding: 14) {
+                            VStack(spacing: 4) {
+                                ForEach(Array(DuplicateType.allCases.enumerated()), id: \.element) { index, type in
+                                    DetectionTypeToggle(
+                                        type: type,
+                                        isSelected: duplicateManager.selectedDuplicateTypes.contains(type)
+                                    ) {
+                                        HapticManager.selection()
+                                        if duplicateManager.selectedDuplicateTypes.contains(type) {
+                                            duplicateManager.selectedDuplicateTypes.remove(type)
+                                        } else {
+                                            duplicateManager.selectedDuplicateTypes.insert(type)
+                                        }
+                                    }
+
+                                    if index < DuplicateType.allCases.count - 1 {
+                                        InsetRowDivider()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(DetectionSettingsStrings.detectionSettings)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(DetectionSettingsStrings.cancel) {
                         dismiss()
                     }
@@ -35,91 +61,25 @@ struct DetectionSettingsSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    private var heroCard: some View {
-        GlassSectionCard(cornerRadius: 26, padding: 20, tint: .orange) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "gearshape.2.fill")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 60, height: 60)
-                        .background(
-                            LinearGradient(
-                                colors: [.orange, .red.opacity(0.8)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        )
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(DetectionSettingsStrings.detectionSettings)
-                            .font(.system(.title3, design: .rounded, weight: .bold))
-
-                        Text(DetectionSettingsStrings.tuneHowDuplicateMatchingWorks)
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    GlassInfoChip(title: DetectionSettingsStrings.smartMatch, systemImage: "wand.and.stars", tint: .orange)
-                    GlassInfoChip(title: DetectionSettingsStrings.flexibleRules, systemImage: "slider.horizontal.3", tint: .blue)
-                    GlassInfoChip(title: DetectionSettingsStrings.contacts, systemImage: "person.2.fill", tint: .green)
-                }
-            }
-        }
-    }
-
-    private var rulesSection: some View {
-        GlassSectionCard(cornerRadius: 24, padding: 18) {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(DetectionSettingsStrings.selectDetectionTypes)
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-                    Text(DetectionSettingsStrings.selectDetectionTypesSubtitle)
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-
-                VStack(spacing: 10) {
-                    ForEach(DuplicateType.allCases, id: \.self) { type in
-                        DetectionTypeToggle(
-                            type: type,
-                            isSelected: duplicateManager.selectedDuplicateTypes.contains(type)
-                        ) {
-                            HapticManager.selection()
-                            if duplicateManager.selectedDuplicateTypes.contains(type) {
-                                duplicateManager.selectedDuplicateTypes.remove(type)
-                            } else {
-                                duplicateManager.selectedDuplicateTypes.insert(type)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private var startScanBar: some View {
-        VStack(spacing: 0) {
+        GlassEffectContainer {
             Button {
                 HapticManager.medium()
                 dismiss()
                 duplicateManager.detectDuplicates()
             } label: {
                 Label(DetectionSettingsStrings.startDetection, systemImage: "magnifyingglass")
-                    .font(.system(.headline, design: .rounded, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
             }
             .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
             .tint(.orange)
             .disabled(duplicateManager.selectedDuplicateTypes.isEmpty)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.bottom, 6)
     }
 }
 
@@ -131,43 +91,36 @@ struct DetectionTypeToggle: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: type.icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(isSelected ? .white : .secondary)
-                    .frame(width: 40, height: 40)
-                    .background(
-                        LinearGradient(
-                            colors: isSelected ? [.orange, .red] : [Color(.tertiarySystemFill), Color(.tertiarySystemFill)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
+                SystemIconBadge(
+                    systemImage: type.icon,
+                    tint: isSelected ? .orange : .secondary,
+                    size: 34,
+                    cornerRadius: 9,
+                    style: isSelected ? .filled : .tinted
+                )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(type.displayName)
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
 
                     Text(typeDescription)
-                        .font(.system(.caption, design: .rounded))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(isSelected ? .orange : .secondary)
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? .orange : Color(.tertiaryLabel))
+                    .animation(.snappy(duration: 0.2), value: isSelected)
             }
-            .padding(12)
-            .background(
-                isSelected ? Color.orange.opacity(0.1) : Color(.tertiarySystemFill).opacity(0.6),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
+            .padding(.vertical, 8)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileRowButtonStyle())
     }
 
     private var typeDescription: String {
@@ -190,16 +143,10 @@ private enum DetectionSettingsStrings {
     static let detectionSettings = String(localized: "Detection Settings")
     static let cancel = String(localized: "Cancel")
     static let selectDetectionTypes = String(localized: "Select Detection Types")
-    static let selectDetectionTypesSubtitle = String(
-        localized: "Choose the matching rules that should be used when scanning your contacts."
-    )
     static let startDetection = String(localized: "Start Detection")
     static let tuneHowDuplicateMatchingWorks = String(
         localized: "Tune how duplicate matching works before scanning your address book."
     )
-    static let smartMatch = String(localized: "Smart Match")
-    static let flexibleRules = String(localized: "Flexible Rules")
-    static let contacts = String(localized: "Contacts")
     static let findContactsWithIdenticalNames = String(localized: "Find contacts with identical names")
     static let findContactsWithSimilarNames = String(localized: "Find contacts with similar names")
     static let findContactsWithSamePhoneNumbers = String(localized: "Find contacts with same phone numbers")

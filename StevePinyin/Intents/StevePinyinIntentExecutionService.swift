@@ -9,7 +9,7 @@ struct AvatarMatchIntentSummary {
 
     var dialog: String {
         String(
-            format: NSLocalizedString("已完成匹配预检：%d/%d 位联系人可应用“%@”。", comment: ""),
+            format: String(localized: "intent_match_preview_summary"),
             matchedCount,
             totalContacts,
             packageName
@@ -30,11 +30,11 @@ struct DuplicateDetectionIntentSummary {
 
     var dialog: String {
         if groups.isEmpty {
-            return NSLocalizedString("未发现重复联系人。", comment: "")
+            return String(localized: "intent_no_duplicates_found")
         }
 
         return String(
-            format: NSLocalizedString("发现 %d 组重复，涉及 %d 位联系人。", comment: ""),
+            format: String(localized: "intent_duplicates_found_summary"),
             duplicateGroupCount,
             duplicateContactCount
         )
@@ -79,9 +79,16 @@ struct StevePinyinIntentExecutionService {
         }
         let result = try await pinyinMaintenanceUseCase.addPinyin(format: format) { _ in }
         if result.skippedEnglishCount > 0 {
-            return "已为 \(result.successCount) 位联系人生成拼音（跳过 \(result.skippedEnglishCount) 位纯英文联系人）。"
+            return String(
+                format: String(localized: "intent_add_pinyin_success_skipped"),
+                result.successCount,
+                result.skippedEnglishCount
+            )
         }
-        return "已成功为 \(result.successCount) 位联系人生成拼音。"
+        return String(
+            format: String(localized: "intent_add_pinyin_success"),
+            result.successCount
+        )
     }
 
     func enableT9Search(format: PinyinFormat) async throws -> String {
@@ -89,7 +96,10 @@ struct StevePinyinIntentExecutionService {
             throw StevePinyinIntentError.contactAccessDenied
         }
         let result = try await pinyinMaintenanceUseCase.enableT9(format: format) { _ in }
-        return "已为 \(result.successCount) 位联系人开启 T9 拨号搜索。"
+        return String(
+            format: String(localized: "intent_enable_t9_success"),
+            result.successCount
+        )
     }
     func prepareAvatarMatches(
         packageID: String?,

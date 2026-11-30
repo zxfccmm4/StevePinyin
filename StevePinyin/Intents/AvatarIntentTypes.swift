@@ -6,14 +6,14 @@ enum AvatarImportModeIntentValue: String, AppEnum {
     case sequential
     case manual
 
-    static var typeDisplayName: LocalizedStringResource { "头像导入模式" }
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "头像导入模式")
+    static var typeDisplayName: LocalizedStringResource { "intent_avatar_import_mode_type_name" }
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "intent_avatar_import_mode_type_name")
 
     static var caseDisplayRepresentations: [AvatarImportModeIntentValue: DisplayRepresentation] {
         [
-            .single: DisplayRepresentation(title: "统一头像", subtitle: "为联系人应用同一个头像"),
-            .sequential: DisplayRepresentation(title: "顺序匹配", subtitle: "按头像包顺序分配头像"),
-            .manual: DisplayRepresentation(title: "手动选择", subtitle: "打开 App 后逐个确认头像"),
+            .single: DisplayRepresentation(title: "intent_avatar_mode_single_title", subtitle: "intent_avatar_mode_single_subtitle"),
+            .sequential: DisplayRepresentation(title: "intent_avatar_mode_sequential_title", subtitle: "intent_avatar_mode_sequential_subtitle"),
+            .manual: DisplayRepresentation(title: "intent_avatar_mode_manual_title", subtitle: "intent_avatar_mode_manual_subtitle"),
         ]
     }
 
@@ -47,16 +47,16 @@ enum PinyinFormatIntentValue: String, AppEnum {
     case firstLetter
     case firstNoSpace
 
-    static var typeDisplayName: LocalizedStringResource { "拼音格式" }
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "拼音格式")
+    static var typeDisplayName: LocalizedStringResource { "intent_pinyin_format_type_name" }
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "intent_pinyin_format_type_name")
 
     static var caseDisplayRepresentations: [PinyinFormatIntentValue: DisplayRepresentation] {
         [
-            .withTone: DisplayRepresentation(title: "带声调全拼", subtitle: "如 Zhāng Sān"),
-            .plainLetter: DisplayRepresentation(title: "无声调空格全拼", subtitle: "如 Zhang San"),
-            .plainNoSpace: DisplayRepresentation(title: "紧凑全拼", subtitle: "如 ZhangSan"),
-            .firstLetter: DisplayRepresentation(title: "首字母带空格", subtitle: "如 Z S"),
-            .firstNoSpace: DisplayRepresentation(title: "紧凑首字母", subtitle: "如 ZS"),
+            .withTone: DisplayRepresentation(title: "intent_pinyin_format_with_tone_title", subtitle: "intent_pinyin_format_with_tone_subtitle"),
+            .plainLetter: DisplayRepresentation(title: "intent_pinyin_format_plain_letter_title", subtitle: "intent_pinyin_format_plain_letter_subtitle"),
+            .plainNoSpace: DisplayRepresentation(title: "intent_pinyin_format_plain_no_space_title", subtitle: "intent_pinyin_format_plain_no_space_subtitle"),
+            .firstLetter: DisplayRepresentation(title: "intent_pinyin_format_first_letter_title", subtitle: "intent_pinyin_format_first_letter_subtitle"),
+            .firstNoSpace: DisplayRepresentation(title: "intent_pinyin_format_first_no_space_title", subtitle: "intent_pinyin_format_first_no_space_subtitle"),
         ]
     }
 
@@ -75,13 +75,13 @@ enum T9FormatIntentValue: String, AppEnum {
     case plainNoSpace
     case firstNoSpace
 
-    static var typeDisplayName: LocalizedStringResource { "T9 编码格式" }
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "T9 编码格式")
+    static var typeDisplayName: LocalizedStringResource { "intent_t9_format_type_name" }
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "intent_t9_format_type_name")
 
     static var caseDisplayRepresentations: [T9FormatIntentValue: DisplayRepresentation] {
         [
-            .plainNoSpace: DisplayRepresentation(title: "全拼 T9 索引", subtitle: "完整姓名与公司全拼检索"),
-            .firstNoSpace: DisplayRepresentation(title: "首字母 T9 索引", subtitle: "极简首字母拨号缩写"),
+            .plainNoSpace: DisplayRepresentation(title: "intent_t9_format_plain_no_space_title", subtitle: "intent_t9_format_plain_no_space_subtitle"),
+            .firstNoSpace: DisplayRepresentation(title: "intent_t9_format_first_no_space_title", subtitle: "intent_t9_format_first_no_space_subtitle"),
         ]
     }
 
@@ -99,15 +99,15 @@ enum DuplicateDetectionScopeIntentValue: String, AppEnum {
     case contactMethods
     case all
 
-    static var typeDisplayName: LocalizedStringResource { "重复检测范围" }
-    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "重复检测范围")
+    static var typeDisplayName: LocalizedStringResource { "intent_duplicate_scope_type_name" }
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "intent_duplicate_scope_type_name")
 
     static var caseDisplayRepresentations: [DuplicateDetectionScopeIntentValue: DisplayRepresentation] {
         [
-            .balanced: DisplayRepresentation(title: "常用检测", subtitle: "姓名、电话和邮箱"),
-            .names: DisplayRepresentation(title: "姓名检测", subtitle: "精确姓名和相似姓名"),
-            .contactMethods: DisplayRepresentation(title: "联系方式检测", subtitle: "电话和邮箱"),
-            .all: DisplayRepresentation(title: "完整检测", subtitle: "包含拼音和相似姓名"),
+            .balanced: DisplayRepresentation(title: "intent_duplicate_scope_balanced_title", subtitle: "intent_duplicate_scope_balanced_subtitle"),
+            .names: DisplayRepresentation(title: "intent_duplicate_scope_names_title", subtitle: "intent_duplicate_scope_names_subtitle"),
+            .contactMethods: DisplayRepresentation(title: "intent_duplicate_scope_contact_methods_title", subtitle: "intent_duplicate_scope_contact_methods_subtitle"),
+            .all: DisplayRepresentation(title: "intent_duplicate_scope_all_title", subtitle: "intent_duplicate_scope_all_subtitle"),
         ]
     }
 

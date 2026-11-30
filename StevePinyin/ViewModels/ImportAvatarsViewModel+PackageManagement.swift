@@ -3,7 +3,13 @@ import Foundation
 
 extension ImportAvatarsViewModel {
     // MARK: - Package Management
+    func loadSavedPackagesIfNeeded() {
+        guard hasLoadedSavedPackages == false else { return }
+        loadSavedPackages()
+    }
+
     func loadSavedPackages() {
+        hasLoadedSavedPackages = true
         Task { [weak self] in
             guard let self else { return }
             await packageManager.loadSavedPackages()

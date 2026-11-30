@@ -19,22 +19,27 @@ struct AvatarSubmissionSheet: View {
             Form {
                 Section {
                     VStack(spacing: 12) {
-                        Image(systemName: "person.crop.circle.badge.plus")
-                            .font(.system(size: 46))
-                            .foregroundStyle(.purple)
+                        SystemIconBadge(
+                            systemImage: "person.crop.circle.badge.plus",
+                            tint: StudioPalette.accentBlue,
+                            size: 52,
+                            style: .tinted
+                        )
 
                         Text(NSLocalizedString("Submit Your Avatar Pack", comment: ""))
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
                         Text(NSLocalizedString("Share your creative avatar designs with the community", comment: ""))
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 8)
                 }
+                .listRowBackground(Color.clear)
 
                 Section(NSLocalizedString("Avatar Pack Submission", comment: "")) {
                     TextField(NSLocalizedString("Enter theme name", comment: ""), text: $themeName)
@@ -45,24 +50,29 @@ struct AvatarSubmissionSheet: View {
                 }
 
                 Section(NSLocalizedString("Submission Guidelines", comment: "")) {
-                    Label(NSLocalizedString("Original creative work only", comment: ""), systemImage: "checkmark.circle.fill")
-                    Label(NSLocalizedString("High-quality avatar designs", comment: ""), systemImage: "checkmark.circle.fill")
-                    Label(NSLocalizedString("Compatible with iOS contacts", comment: ""), systemImage: "checkmark.circle.fill")
-                }
-
-                Section {
-                    Button(action: submit) {
-                        Text(NSLocalizedString("Submit", comment: ""))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
+                    Label {
+                        Text(NSLocalizedString("Original creative work only", comment: ""))
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(StudioPalette.accentBlue)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(.purple)
-                    .disabled(!canSubmit)
+
+                    Label {
+                        Text(NSLocalizedString("High-quality avatar designs", comment: ""))
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(StudioPalette.accentBlue)
+                    }
+
+                    Label {
+                        Text(NSLocalizedString("Compatible with iOS contacts", comment: ""))
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(StudioPalette.accentBlue)
+                    }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(AmbientGlassBackdrop())
+            .scrollEdgeEffectStyle(.soft, for: .all)
             .navigationTitle(NSLocalizedString("Avatar Pack Submission", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -71,6 +81,22 @@ struct AvatarSubmissionSheet: View {
                         dismiss()
                     }
                 }
+            }
+            .safeAreaBar(edge: .bottom) {
+                GlassEffectContainer {
+                    Button(action: submit) {
+                        Text(NSLocalizedString("Submit", comment: ""))
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(StudioPalette.accentBlue)
+                    .disabled(!canSubmit)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
             }
             .alert(NSLocalizedString("Submission Status", comment: ""), isPresented: $showAlert) {
                 Button(NSLocalizedString("OK", comment: "")) {

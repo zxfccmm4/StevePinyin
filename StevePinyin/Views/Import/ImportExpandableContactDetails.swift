@@ -5,64 +5,27 @@ struct ImportExpandableContactDetails: View {
     let contact: CNContact
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Divider()
-                .padding(.horizontal)
+                .padding(.horizontal, 12)
 
             if contact.isKeyAvailable(CNContactPhoneNumbersKey), contact.phoneNumbers.isEmpty == false {
-                ImportContactInfoSection(
-                    title: NSLocalizedString("Phone", comment: ""),
-                    systemImage: "phone.fill"
-                ) {
-                    ForEach(contact.phoneNumbers, id: \.identifier) { phone in
-                        HStack(spacing: 8) {
-                            Text(phone.value.stringValue)
-                                .font(.subheadline)
-                        }
-                    }
+                ForEach(contact.phoneNumbers, id: \.identifier) { phone in
+                    Label(phone.value.stringValue, systemImage: "phone.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
                 }
             }
 
             if contact.isKeyAvailable(CNContactEmailAddressesKey), contact.emailAddresses.isEmpty == false {
-                ImportContactInfoSection(
-                    title: NSLocalizedString("Email", comment: ""),
-                    systemImage: "envelope.fill"
-                ) {
-                    ForEach(contact.emailAddresses, id: \.identifier) { email in
-                        HStack(spacing: 8) {
-                            Text(email.value as String)
-                                .font(.subheadline)
-                        }
-                    }
+                ForEach(contact.emailAddresses, id: \.identifier) { email in
+                    Label(email.value as String, systemImage: "envelope.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
                 }
             }
         }
-    }
-}
-
-private struct ImportContactInfoSection<Content: View>: View {
-    let title: String
-    let systemImage: String
-    let content: Content
-
-    init(
-        title: String,
-        systemImage: String,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-
-            content
-        }
-        .padding(.horizontal)
     }
 }

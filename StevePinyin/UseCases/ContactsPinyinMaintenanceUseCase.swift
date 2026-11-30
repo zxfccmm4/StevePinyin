@@ -67,7 +67,7 @@ struct ContactsPinyinMaintenanceUseCase {
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> AddPinyinResult {
         try await PerformanceMonitor.shared.trackPinyinMaintenance(
-            actionName: "批量添加拼音",
+            actionName: String(localized: "pinyin_action_batch_add"),
             format: format.rawValue
         ) {
             let keysToFetch = [
@@ -175,7 +175,7 @@ struct ContactsPinyinMaintenanceUseCase {
     func removePinyin(
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> RemovePinyinResult {
-        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: "清除拼音与T9") {
+        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: String(localized: "pinyin_action_remove_pinyin_and_t9")) {
             let keysToFetch = [
                 CNContactIdentifierKey,
                 CNContactGivenNameKey,
@@ -249,7 +249,7 @@ struct ContactsPinyinMaintenanceUseCase {
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> EnableT9Result {
         try await PerformanceMonitor.shared.trackPinyinMaintenance(
-            actionName: "开启T9拨号搜索",
+            actionName: String(localized: "pinyin_action_enable_t9"),
             format: format.rawValue
         ) {
             let keysToFetch = [
@@ -321,7 +321,7 @@ struct ContactsPinyinMaintenanceUseCase {
     func removePinyinOnly(
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> RemovePinyinResult {
-        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: "仅清除拼音") {
+        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: String(localized: "pinyin_action_remove_pinyin_only")) {
             let keysToFetch = [
                 CNContactIdentifierKey,
                 CNContactGivenNameKey,
@@ -380,7 +380,7 @@ struct ContactsPinyinMaintenanceUseCase {
     func removeT9Only(
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> RemovePinyinResult {
-        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: "仅清除T9搜索") {
+        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: String(localized: "pinyin_action_remove_t9_only")) {
             let keysToFetch = [
                 CNContactIdentifierKey,
                 CNContactGivenNameKey,
@@ -434,7 +434,7 @@ struct ContactsPinyinMaintenanceUseCase {
     func cleanupContactsWithoutPhoneNumbers(
         progressHandler: @escaping @MainActor (Progress) -> Void
     ) async throws -> CleanupNoPhoneContactsResult {
-        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: "清理无电话联系人") {
+        try await PerformanceMonitor.shared.trackPinyinMaintenance(actionName: String(localized: "pinyin_action_cleanup_no_phone")) {
             let keysToFetch = [
                 CNContactIdentifierKey,
                 CNContactGivenNameKey,

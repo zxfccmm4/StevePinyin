@@ -27,34 +27,20 @@ struct ImportPackageView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                GlassEffectContainer(spacing: 18) {
-                    VStack(spacing: 18) {
-                        FeatureHeroCard(
-                            eyebrow: NSLocalizedString("Package Library", comment: ""),
-                            title: NSLocalizedString("Import Avatar Package", comment: ""),
-                            subtitle: NSLocalizedString("Add custom avatar packages from URL", comment: ""),
-                            symbol: isDownloading ? "arrow.down.circle.fill" : "square.and.arrow.down.fill",
-                            gradient: [.blue, .indigo],
-                            metrics: [
-                                FeatureHeroMetric(
-                                    title: NSLocalizedString("saved_avatar_packages", comment: ""),
-                                    value: "\(viewModel.savedPackages.count)",
-                                    symbol: "folder.fill",
-                                    tint: .blue
-                                ),
-                            ]
-                        )
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(NSLocalizedString("Add custom avatar packages from URL", comment: ""))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
 
-                        urlInputCard
-                        statusCard
-                        instructionsCard
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 28)
+                    urlInputCard
+                    instructionsCard
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .safeAreaBar(edge: .bottom) {
                 bottomActionBar
             }
@@ -79,12 +65,11 @@ struct ImportPackageView: View {
     }
 
     private var urlInputCard: some View {
-        GlassSectionCard(cornerRadius: 24, tint: .blue) {
+        GlassSectionCard(cornerRadius: 24, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Label(NSLocalizedString("Package URL", comment: ""), systemImage: "link.circle.fill")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-                        .foregroundStyle(.primary)
+                    Text(NSLocalizedString("Package URL", comment: ""))
+                        .font(.headline)
 
                     Spacer()
 
@@ -96,9 +81,10 @@ struct ImportPackageView: View {
                         }
                     } label: {
                         Label(NSLocalizedString("Paste URL", comment: ""), systemImage: "doc.on.clipboard")
-                            .font(.system(.caption, design: .rounded, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                 }
 
                 HStack(spacing: 10) {
@@ -113,7 +99,7 @@ struct ImportPackageView: View {
                     .keyboardType(.URL)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .font(.system(.subheadline, design: .monospaced))
+                    .font(.subheadline.monospaced())
                     .submitLabel(.go)
                     .onSubmit {
                         Task { await importPackage() }
@@ -124,14 +110,17 @@ struct ImportPackageView: View {
                             urlString = ""
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .glassCard(cornerRadius: 14)
+                .background(
+                    Color(.tertiarySystemGroupedBackground),
+                    in: ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
+                )
 
                 if !trimmedURLString.isEmpty {
                     Label(
@@ -140,124 +129,96 @@ struct ImportPackageView: View {
                             : NSLocalizedString("Please enter a valid URL", comment: ""),
                         systemImage: isValidURL ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
                     )
-                    .font(.system(.caption, design: .rounded, weight: .medium))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(isValidURL ? .green : .orange)
                 }
             }
         }
     }
 
-    private var statusCard: some View {
-        GlassSectionCard(cornerRadius: 24, tint: isDownloading ? .indigo : nil) {
-            if isDownloading {
-                HStack(spacing: 16) {
-                    ProgressView()
-                        .controlSize(.regular)
-                        .tint(.blue)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(NSLocalizedString("Importing...", comment: ""))
-                            .font(.system(.headline, design: .rounded, weight: .semibold))
-                        Text(NSLocalizedString("Please wait while we fetch your package...", comment: ""))
-                            .font(.system(.caption, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } else {
-                HStack(spacing: 14) {
-                    Image(systemName: "sparkles.rectangle.stack.fill")
-                        .font(.title2)
-                        .foregroundStyle(.blue)
-                        .frame(width: 44, height: 44)
-                        .glassCapsule(tint: .blue)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(NSLocalizedString("Ready to Use", comment: ""))
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                        Text(NSLocalizedString("Package will be available immediately", comment: ""))
-                            .font(.system(.caption, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-    }
-
     private var instructionsCard: some View {
-        GlassSectionCard(cornerRadius: 24) {
+        GlassSectionCard(cornerRadius: 24, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 Text(NSLocalizedString("How It Works", comment: ""))
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.headline)
 
-                instructionRow(
-                    icon: "1.circle.fill",
-                    title: NSLocalizedString("Enter package URL", comment: ""),
-                    subtitle: NSLocalizedString("Paste a package link and pull it straight into your active library.", comment: ""),
-                    tint: .blue
-                )
-                instructionRow(
-                    icon: "2.circle.fill",
-                    title: NSLocalizedString("Tap Import to download the package", comment: ""),
-                    subtitle: NSLocalizedString("We'll fetch and validate the package", comment: ""),
-                    tint: .purple
-                )
-                instructionRow(
-                    icon: "3.circle.fill",
-                    title: NSLocalizedString("Ready to Use", comment: ""),
-                    subtitle: NSLocalizedString("Package will be available immediately", comment: ""),
-                    tint: .green
-                )
+                VStack(alignment: .leading, spacing: 12) {
+                    instructionRow(
+                        index: 1,
+                        title: NSLocalizedString("Enter package URL", comment: ""),
+                        subtitle: NSLocalizedString("Paste a package link and pull it straight into your active library.", comment: ""),
+                        tint: .blue
+                    )
+                    Divider().padding(.leading, 40)
+                    instructionRow(
+                        index: 2,
+                        title: NSLocalizedString("Tap Import to download the package", comment: ""),
+                        subtitle: NSLocalizedString("We'll fetch and validate the package", comment: ""),
+                        tint: .purple
+                    )
+                    Divider().padding(.leading, 40)
+                    instructionRow(
+                        index: 3,
+                        title: NSLocalizedString("Ready to Use", comment: ""),
+                        subtitle: NSLocalizedString("Package will be available immediately", comment: ""),
+                        tint: .green
+                    )
+                }
             }
         }
     }
 
     private var bottomActionBar: some View {
-        GlassEffectContainer(spacing: 12) {
+        GlassEffectContainer {
             Button {
                 Task { await importPackage() }
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if isDownloading {
                         ProgressView()
+                            .controlSize(.small)
                     } else {
-                        Image(systemName: "square.and.arrow.down.fill")
+                        Image(systemName: "square.and.arrow.down")
                     }
                     Text(
                         isDownloading
                             ? NSLocalizedString("Importing...", comment: "")
                             : NSLocalizedString("Import Package", comment: "")
                     )
-                    .font(.system(.headline, design: .rounded, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .padding(.vertical, 10)
             }
             .buttonStyle(.glassProminent)
-            .tint(.blue)
+            .buttonBorderShape(.capsule)
             .disabled(!isValidURL || isDownloading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
         }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 6)
     }
 
     private func instructionRow(
-        icon: String,
+        index: Int,
         title: String,
         subtitle: String,
         tint: Color
     ) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3.weight(.semibold))
+            Text("\(index)")
+                .font(.caption.weight(.bold))
+                .monospacedDigit()
                 .foregroundStyle(tint)
-                .frame(width: 28)
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.14), in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                 Text(subtitle)
-                    .font(.system(.caption, design: .rounded))
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

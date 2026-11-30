@@ -16,31 +16,33 @@ struct ContentView: View {
     @State private var vCardViewModel = ImportVCardViewModel()
     @State private var intentRouter = IntentRouter.shared
     @State private var navigationPath = NavigationPath()
+    @Namespace private var zoomNamespace
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
             ScrollView {
-                GlassEffectContainer(spacing: 16) {
-                    VStack(spacing: 18) {
-                        if viewModel.isProcessing {
-                            ContactsProcessingView(
-                                processedCount: viewModel.processedCount,
-                                totalCount: viewModel.totalCount
-                            )
-                        } else {
-                            workbenchHeaderCard
-                            coreActionsSection
-                            vCardQuickSection
-                            maintenanceSection
+                VStack(alignment: .leading, spacing: 18) {
+                    if viewModel.isProcessing {
+                        ContactsProcessingView(
+                            processedCount: viewModel.processedCount,
+                            totalCount: viewModel.totalCount
+                        )
+                    } else {
+                        if !viewModel.processedContacts.isEmpty {
+                            processedSummaryBanner
                         }
+                        coreBentoSection
+                        vCardBentoSection
+                        cleanupSection
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 32)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 32)
             }
-            .background(AmbientGlassBackdrop())
+            .systemCanvasScrollStyle()
             .navigationTitle(String(localized: "Contacts Pinyin"))
+            .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: ContactsRoute.self) { route in
                 destinationView(for: route)
             }
@@ -84,7 +86,7 @@ struct ContentView: View {
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
-            Text("将下载并导入常用中国公共服务黄页号码到“StevePinyin vCards”分组。")
+            Text(String(localized: "china_yellow_pages_confirm_message"))
         }
         .sheet(isPresented: $vCardViewModel.isFilePickerPresented) {
             DocumentPicker { url in
@@ -121,161 +123,156 @@ struct ContentView: View {
             NavigationStack {
                 DuplicateDetectionView(showsDismissButton: true)
             }
+            .zoomTransitionDestination(sourceID: "duplicateDetection", in: zoomNamespace)
         }
     }
 
-    private var workbenchHeaderCard: some View {
-        GlassSectionCard(cornerRadius: 26, tint: .blue) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    Image(systemName: "person.text.rectangle.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
-                        .background(Color.blue.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("通讯录拼音与拨号工作台")
-                            .font(.system(.headline, design: .rounded, weight: .bold))
-                        Text("一键补齐多音字姓名与公司拼音、生成 T9 索引并清理重复项")
-                            .font(.system(.caption, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if !viewModel.processedContacts.isEmpty {
-                    Button {
-                        navigationPath.append(ContactsRoute.processedList)
-                    } label: {
-                        HStack {
-                            Label(
-                                String(format: NSLocalizedString("Successfully processed %d contacts", comment: ""), viewModel.processedContacts.count),
-                                systemImage: "checkmark.seal.fill"
-                            )
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                            Spacer()
-                            Text("查看与校对")
-                                .font(.caption.weight(.semibold))
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.blue)
-                }
-            }
+    private var processedSummaryBanner: some View {
+        PastelBentoTile(
+            title: String(
+                format: NSLocalizedString("Successfully processed %d contacts", comment: ""),
+                viewModel.processedContacts.count
+            ),
+            subtitle: String(localized: "home_processed_summary_subtitle"),
+            systemImage: "checkmark.seal.fill",
+            tint: .blue,
+            actionBadge: String(localized: "home_processed_summary_badge")
+        ) {
+            HapticManager.light()
+            navigationPath.append(ContactsRoute.processedList)
         }
+        .zoomTransitionSource(id: ContactsRoute.processedList, in: zoomNamespace)
     }
 
-    private var coreActionsSection: some View {
+    /// Apple Shortcuts-style dual vibrant gradient showcase cards + Apple Health-style Duplicate card.
+    private var coreBentoSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                 GridRow {
-                    GlassActionTile(
+                    VibrantFeatureCard(
                         title: String(localized: "Add Pinyin"),
-                        subtitle: "多音字姓氏与机构精准注音",
+                        subtitle: String(localized: "home_add_pinyin_subtitle"),
                         systemImage: "wand.and.rays",
-                        tint: .blue
+                        watermarkImage: "character.book.closed.fill",
+                        gradient: StudioPalette.skyGradient
                     ) {
                         HapticManager.medium()
                         navigationPath.append(ContactsRoute.addPinyin)
                     }
+                    .zoomTransitionSource(id: ContactsRoute.addPinyin, in: zoomNamespace)
 
-                    GlassActionTile(
+                    VibrantFeatureCard(
                         title: String(localized: "T9 Search"),
-                        subtitle: "拨号键盘首字母快速检索",
-                        systemImage: "keyboard",
-                        tint: .green
+                        subtitle: String(localized: "home_t9_search_subtitle"),
+                        systemImage: "keyboard.fill",
+                        watermarkImage: "circle.grid.3x3.fill",
+                        gradient: StudioPalette.mintGradient
                     ) {
                         HapticManager.medium()
                         navigationPath.append(ContactsRoute.t9Search)
                     }
+                    .zoomTransitionSource(id: ContactsRoute.t9Search, in: zoomNamespace)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
 
-            GlassSectionCard(cornerRadius: 22, padding: 14, tint: .orange) {
-                GlassRowButton(
-                    title: String(localized: "Duplicate Detection"),
-                    subtitle: "按姓名、电话、邮箱、拼音多维合并清理重复项",
-                    systemImage: "person.2.badge.gearshape",
-                    tint: .orange
-                ) {
-                    HapticManager.medium()
-                    viewModel.showDuplicateSheet()
-                }
+            PastelBentoTile(
+                title: String(localized: "Duplicate Detection"),
+                subtitle: String(localized: "home_duplicate_detection_subtitle"),
+                systemImage: "person.2.badge.gearshape.fill",
+                tint: .orange,
+                actionBadge: String(localized: "home_duplicate_detection_badge")
+            ) {
+                HapticManager.medium()
+                viewModel.showDuplicateSheet()
             }
+            .zoomTransitionSource(id: "duplicateDetection", in: zoomNamespace)
         }
     }
 
-    private var vCardQuickSection: some View {
-        GlassSectionCard(cornerRadius: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(NSLocalizedString("Import vCards", comment: ""))
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-                    Spacer()
-                    if vCardViewModel.isImporting || vCardViewModel.isLoading {
+    /// Asymmetric Apple Health / Shortcuts Bento grid for vCard import workflows.
+    private var vCardBentoSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitleHeader(NSLocalizedString("Import vCards", comment: "")) {
+                if vCardViewModel.isImporting || vCardViewModel.isLoading {
+                    HStack(spacing: 6) {
                         ProgressView()
-                            .controlSize(.small)
-                    } else if !vCardViewModel.importedContacts.isEmpty {
-                        Button("\(vCardViewModel.importedContacts.count) 位已导入") {
-                            navigationPath.append(ContactsRoute.importedVCards)
+                            .controlSize(.mini)
+                        if vCardViewModel.importTotal > 0 {
+                            Text("\(vCardViewModel.importProgress)/\(vCardViewModel.importTotal)")
+                                .font(.caption.weight(.medium))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
                         }
-                        .font(.caption.weight(.semibold))
-                        .buttonStyle(.glass)
                     }
+                } else if !vCardViewModel.importedContacts.isEmpty {
+                    Button {
+                        HapticManager.light()
+                        navigationPath.append(ContactsRoute.importedVCards)
+                    } label: {
+                        Text(String(format: String(localized: "home_vcard_imported_count"), vCardViewModel.importedContacts.count))
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                 }
+            }
 
-                GlassRowButton(
+            VStack(spacing: 12) {
+                PastelBentoTile(
                     title: String(localized: "China Yellow Pages"),
-                    subtitle: "一键导入常用客服、快递与公共服务号码",
-                    systemImage: "phone.circle.fill",
-                    tint: .orange
+                    subtitle: String(localized: "home_yellow_pages_subtitle"),
+                    systemImage: "phone.fill",
+                    tint: Color(red: 1.0, green: 0.56, blue: 0.16),
+                    actionBadge: String(localized: "home_yellow_pages_badge")
                 ) {
                     HapticManager.medium()
                     vCardViewModel.presentChinaYellowPagesConfirmation()
                 }
 
-                Divider()
+                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow {
+                        CompactPastelCard(
+                            title: String(localized: "From File"),
+                            subtitle: String(localized: "home_from_file_subtitle"),
+                            systemImage: "doc.text.fill",
+                            tint: .indigo
+                        ) {
+                            HapticManager.medium()
+                            vCardViewModel.presentFilePicker()
+                        }
 
-                GlassRowButton(
-                    title: String(localized: "From File"),
-                    subtitle: "直接选择本地 .vcf 通讯录文件导入",
-                    systemImage: "doc.circle.fill",
-                    tint: .purple
-                ) {
-                    HapticManager.medium()
-                    vCardViewModel.presentFilePicker()
+                        CompactPastelCard(
+                            title: String(localized: "From URL"),
+                            subtitle: String(localized: "home_from_url_subtitle"),
+                            systemImage: "link",
+                            tint: .cyan
+                        ) {
+                            HapticManager.medium()
+                            vCardViewModel.presentURLInput()
+                        }
+                    }
                 }
-
-                Divider()
-
-                GlassRowButton(
-                    title: String(localized: "From URL"),
-                    subtitle: "输入远程 vCard 订阅或文件地址直接导入",
-                    systemImage: "link.circle.fill",
-                    tint: .cyan
-                ) {
-                    HapticManager.medium()
-                    vCardViewModel.presentURLInput()
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var maintenanceSection: some View {
-        GlassSectionCard(cornerRadius: 22, padding: 14, tint: .red) {
-            GlassRowButton(
+    private var cleanupSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitleHeader(String(localized: "Cleanup"))
+
+            PastelBentoTile(
                 title: String(localized: "Cleanup"),
-                subtitle: "单独清除拼音、T9 数据、无号码联系人或黄页分组",
-                systemImage: "trash.circle.fill",
+                subtitle: String(localized: "home_cleanup_subtitle"),
+                systemImage: "trash.fill",
                 tint: .red
             ) {
                 HapticManager.rigid()
                 navigationPath.append(ContactsRoute.cleanup)
             }
+            .zoomTransitionSource(id: ContactsRoute.cleanup, in: zoomNamespace)
         }
     }
 
@@ -284,12 +281,18 @@ struct ContentView: View {
         switch route {
         case .addPinyin:
             ContactsPinyinFormatSelectionSheet(handleSelection: viewModel.handleSelection(format:))
+                .zoomTransitionDestination(sourceID: ContactsRoute.addPinyin, in: zoomNamespace)
         case .t9Search:
             ContactsT9FormatSelectionSheet(handleT9Selection: viewModel.handleT9Selection(_:))
+                .zoomTransitionDestination(sourceID: ContactsRoute.t9Search, in: zoomNamespace)
         case .processedList:
             ContactListView(
                 processedContacts: $viewModel.processedContacts,
                 searchText: $viewModel.searchText
+            )
+            .zoomTransitionDestination(
+                sourceID: ContactsRoute.processedList,
+                in: viewModel.processedContacts.isEmpty ? nil : zoomNamespace
             )
         case .importedVCards:
             ImportVCardView(viewModel: vCardViewModel)
@@ -297,6 +300,7 @@ struct ContentView: View {
             CleanupSheet { action in
                 viewModel.requestCleanupConfirmation(action)
             }
+            .zoomTransitionDestination(sourceID: ContactsRoute.cleanup, in: zoomNamespace)
         }
     }
 

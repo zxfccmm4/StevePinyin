@@ -18,6 +18,10 @@ struct ContactDetailView: View {
         isCompanyOnly ? contact.companyPinyin : contact.pinyin
     }
 
+    private var primaryDisplayName: String {
+        isCompanyOnly ? contact.company : contact.name
+    }
+
     func updatePinyin(_ newPinyin: String) {
         isEditing = false
         let trimmedPinyin = newPinyin.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -45,92 +49,113 @@ struct ContactDetailView: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 18) {
-                VStack(spacing: 20) {
+            VStack(spacing: 20) {
+                VStack(spacing: 12) {
                     AvatarThumbnailView(
-                        source: .contact(contact.contact, fallbackText: isCompanyOnly ? contact.company : contact.name),
-                        size: 104,
+                        source: .contact(contact.contact, fallbackText: primaryDisplayName),
+                        size: 96,
                         tint: .blue
                     )
-                    .padding(.top, 12)
 
-                    if !contact.name.isEmpty {
-                        GlassSectionCard(cornerRadius: 22) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Label(String(localized: "name_label"), systemImage: "person.fill")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Text(contact.name)
-                                    .font(.system(.title3, design: .rounded, weight: .bold))
-                            }
-                        }
-                    }
+                    VStack(spacing: 4) {
+                        Text(primaryDisplayName)
+                            .font(.title2.weight(.bold))
+                            .multilineTextAlignment(.center)
 
-                    if !contact.company.isEmpty {
-                        GlassSectionCard(cornerRadius: 22) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Label(String(localized: "company_label"), systemImage: "building.2.fill")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Text(contact.company)
-                                    .font(.system(.title3, design: .rounded, weight: .bold))
-                            }
-                        }
-                    }
-
-                    GlassSectionCard(cornerRadius: 22, tint: .blue) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Label(
-                                    isCompanyOnly
-                                        ? NSLocalizedString("Company Pinyin", comment: "")
-                                        : NSLocalizedString("Pinyin", comment: ""),
-                                    systemImage: "character.book.closed.fill"
-                                )
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-
-                                Spacer()
-
-                                Button {
-                                    isEditing = true
-                                } label: {
-                                    Label(NSLocalizedString("Edit", comment: ""), systemImage: "pencil")
-                                        .font(.caption.weight(.semibold))
-                                }
-                                .buttonStyle(.glass)
-                            }
-
-                            Text(activePinyin.isEmpty ? NSLocalizedString("No pinyin", comment: "") : activePinyin)
-                                .font(.system(.title2, design: .rounded, weight: .semibold))
-                                .foregroundStyle(activePinyin.isEmpty ? .secondary : .primary)
-
-                            Text(NSLocalizedString("Used for contact sorting and searching", comment: ""))
-                                .font(.caption)
+                        if !isCompanyOnly, !contact.company.isEmpty {
+                            Text(contact.company)
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
-                    }
-
-                    if !activePinyin.isEmpty {
-                        Button {
-                            UIPasteboard.general.string = activePinyin
-                            HapticManager.success()
-                        } label: {
-                            Label(NSLocalizedString("Copy Pinyin", comment: ""), systemImage: "doc.on.doc.fill")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(.blue)
                     }
                 }
-                .padding(16)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+
+                GlassSectionCard(cornerRadius: 24, padding: 18) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(
+                                isCompanyOnly
+                                    ? NSLocalizedString("Company Pinyin", comment: "")
+                                    : NSLocalizedString("Pinyin", comment: "")
+                            )
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+
+                            Spacer()
+
+                            Button {
+                                HapticManager.light()
+                                isEditing = true
+                            } label: {
+                                Label(NSLocalizedString("Edit", comment: ""), systemImage: "pencil")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.capsule)
+                        }
+
+                        Text(activePinyin.isEmpty ? NSLocalizedString("No pinyin", comment: "") : activePinyin)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(activePinyin.isEmpty ? .secondary : .primary)
+                            .textSelection(.enabled)
+
+                        Text(NSLocalizedString("Used for contact sorting and searching", comment: ""))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if !contact.name.isEmpty || !contact.company.isEmpty {
+                    GlassSectionCard(cornerRadius: 24, padding: 16) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if !contact.name.isEmpty {
+                                detailFieldRow(
+                                    label: String(localized: "name_label"),
+                                    value: contact.name
+                                )
+                            }
+
+                            if !contact.name.isEmpty, !contact.company.isEmpty {
+                                Divider()
+                            }
+
+                            if !contact.company.isEmpty {
+                                detailFieldRow(
+                                    label: String(localized: "company_label"),
+                                    value: contact.company
+                                )
+                            }
+                        }
+                    }
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 32)
         }
-        .background(AmbientGlassBackdrop())
+        .systemCanvasScrollStyle()
         .navigationTitle(NSLocalizedString("Contact Details", comment: ""))
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaBar(edge: .bottom) {
+            if !activePinyin.isEmpty {
+                GlassEffectContainer {
+                    Button {
+                        UIPasteboard.general.string = activePinyin
+                        HapticManager.success()
+                    } label: {
+                        Label(NSLocalizedString("Copy Pinyin", comment: ""), systemImage: "doc.on.doc")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+            }
+        }
         .sheet(isPresented: $isEditing) {
             if isCompanyOnly {
                 EditCompanyPinyinView(contact: contact, pinyin: contact.companyPinyin, onSave: updatePinyin)
@@ -143,6 +168,18 @@ struct ContactDetailView: View {
         } message: {
             Text(alertMessage)
         }
+    }
+
+    private func detailFieldRow(label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.body)
+                .foregroundStyle(.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -163,16 +200,16 @@ private struct EditPersonPinyinSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 12) {
                         AvatarThumbnailView(
                             source: .contact(contact.contact, fallbackText: contact.name),
-                            size: 56,
+                            size: 48,
                             tint: .blue
                         )
                         Text(contact.name)
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.headline)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 2)
                 }
 
                 Section(NSLocalizedString("Edit Pinyin", comment: "")) {
@@ -181,21 +218,6 @@ private struct EditPersonPinyinSheet: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 }
-
-                Section {
-                    Button {
-                        HapticManager.medium()
-                        let updated = pinyin
-                        dismiss()
-                        onSave(updated)
-                    } label: {
-                        Label(NSLocalizedString("Save Changes", comment: ""), systemImage: "checkmark.circle.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(pinyin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
             }
             .navigationTitle(NSLocalizedString("Edit Pinyin", comment: ""))
             .navigationBarTitleDisplayMode(.inline)
@@ -203,8 +225,20 @@ private struct EditPersonPinyinSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(NSLocalizedString("Cancel", comment: "")) { dismiss() }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(NSLocalizedString("Save Changes", comment: "")) {
+                        HapticManager.medium()
+                        let updated = pinyin
+                        dismiss()
+                        onSave(updated)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(pinyin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
             .onAppear { isFocused = true }
         }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }

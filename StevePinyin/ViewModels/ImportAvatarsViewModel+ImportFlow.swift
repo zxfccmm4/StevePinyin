@@ -100,6 +100,18 @@ extension ImportAvatarsViewModel {
         try? await loadContacts(forceReload: true)
     }
 
+    func queueImportConfirmation(matches: [(CNContact, Icon)]) {
+        guard matches.isEmpty == false else { return }
+        matchedContacts = matches
+        pendingImportConfirmationMatches = matches
+    }
+
+    func presentPendingImportConfirmationIfNeeded() {
+        guard let matches = pendingImportConfirmationMatches else { return }
+        pendingImportConfirmationMatches = nil
+        prepareImportConfirmation(matches: matches)
+    }
+
     func prepareImportConfirmation(matches: [(CNContact, Icon)]) {
         guard matches.isEmpty == false else { return }
 
@@ -145,7 +157,7 @@ extension ImportAvatarsViewModel {
     }
 
     private static func displayName(for contact: CNContact) -> String {
-        let name = [contact.givenName, contact.familyName]
+        let name = [contact.safeGivenName, contact.safeFamilyName]
             .filter { $0.isEmpty == false }
             .joined(separator: " ")
 
@@ -153,9 +165,8 @@ extension ImportAvatarsViewModel {
             return name
         }
 
-        if contact.isKeyAvailable(CNContactOrganizationNameKey),
-           contact.organizationName.isEmpty == false {
-            return contact.organizationName
+        if contact.safeOrganizationName.isEmpty == false {
+            return contact.safeOrganizationName
         }
 
         return NSLocalizedString("Unknown Contact", comment: "")
