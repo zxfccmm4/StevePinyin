@@ -1,0 +1,259 @@
+name: iOS Build & Release
+
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+  pull_request:
+    branches: [ios27-upgrade]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Package unsigned IPA and publish to GitHub Releases"
+        type: boolean
+        default: true
+      upload_testflight:
+        description: "Archive and upload to TestFlight (requires App Store Connect secrets)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit Tests (iOS Simulator)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/'))
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Pin Xcode 27.1 (matches local dev build 27A9275)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+
+      - name: Show simulator inventory
+        run: |
+          xcrun simctl list runtimes | grep -E '^iOS' || true
+          xcrun simctl list devices available | grep -E 'iPhone' | head -5 || true
+
+      - name: Cache SwiftPM dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('StevePinyin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          # Pick the first available iPhone simulator by UDID — immune to device-name drift
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for devs in devices.values():
+              for dev in devs:
+                  if dev["isAvailable"] and "iPhone" in dev["name"]:
+                      print(dev["udid"]); raise SystemExit
+          ' || true)
+          if [ -n "$UDID" ]; then
+            DEST="id=$UDID"
+          else
+            DEST='platform=iOS Simulator,name=iPhone 17 Pro,OS=newest'
+          fi
+          echo "Destination: $DEST"
+          xcodebuild test \
+            -project StevePinyin.xcodeproj \
+            -scheme StevePinyin \
+            -destination "$DEST" \
+            -only-testing:StevePinyinTests \
+            -resultBundlePath TestResults.xcresult
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults.xcresult
+
+  package-ipa-release:
+    name: Package IPA & Publish Release
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/ios27-upgrade' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Pin Xcode 27.1 (matches local dev build 27A9275)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+
+      - name: Cache SwiftPM dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('StevePinyin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Resolve SwiftPM packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project StevePinyin.xcodeproj \
+            -scheme StevePinyin
+
+      - name: Build Release App & Package IPA
+        id: package
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project StevePinyin.xcodeproj \
+            -scheme StevePinyin \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/StevePinyin.xcarchive \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+          APP_PATH="$(find "$GITHUB_WORKSPACE/build/StevePinyin.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)"
+          if [[ -z "$APP_PATH" || ! -d "$APP_PATH" ]]; then
+            echo "::error::No .app found in archive"
+            exit 1
+          fi
+
+          VERSION="$(plutil -extract CFBundleShortVersionString raw "$APP_PATH/Info.plist")"
+          BUILD="$(plutil -extract CFBundleVersion raw "$APP_PATH/Info.plist")"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION}-b${{ github.run_number }}"
+          fi
+
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          IPA_NAME="StevePinyin-${TAG}.ipa"
+          (cd build/ipa && zip -r -q "${GITHUB_WORKSPACE}/${IPA_NAME}" Payload)
+
+          {
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "build=${BUILD}"
+            echo "ipa_name=${IPA_NAME}"
+          } >> "$GITHUB_OUTPUT"
+          ls -lh "${GITHUB_WORKSPACE}/${IPA_NAME}"
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.package.outputs.tag }}"
+          VERSION="${{ steps.package.outputs.version }}"
+          BUILD="${{ steps.package.outputs.build }}"
+          IPA="${{ steps.package.outputs.ipa_name }}"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+
+          PREV_TAG="$(git tag --sort=-creatordate | grep -v "^${TAG}$" | head -1 || true)"
+          {
+            echo "### Changes"
+            if [[ -n "$PREV_TAG" ]]; then
+              git log --pretty=format:'- %s' "${PREV_TAG}..HEAD"
+            else
+              git log -n 10 --pretty=format:'- %s'
+            fi
+            echo ""
+            echo ""
+            echo "---"
+            echo "### Downloads"
+            echo "- **iOS**: \`${IPA}\` — v${VERSION} (build ${BUILD}, commit \`${GITHUB_SHA::7}\`)"
+            echo "- Unsigned sideloadable IPA for **TrollStore**, **AltStore**, **SideStore**, **Sideloadly**, or **Feather**."
+          } > "$NOTES_FILE"
+
+          gh release create "$TAG" "$IPA" \
+            --target "${GITHUB_SHA}" \
+            --title "StevePinyin ${TAG}" \
+            --notes-file "$NOTES_FILE" \
+            --latest
+
+          {
+            echo "### Released StevePinyin ${TAG}"
+            echo "- Asset: \`${IPA}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  testflight:
+    name: Upload to TestFlight
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight == true
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Pin Xcode 27.1 (matches local dev build 27A9275)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+
+      - name: Archive and upload to TestFlight
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ASC_API_KEY_P8" ]]; then
+            echo "::error::Missing ASC_API_KEY_P8 secret for TestFlight upload."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          printf '%s' "$ASC_API_KEY_P8" > "$KEY_PATH"
+          xcodebuild archive \
+            -project StevePinyin.xcodeproj \
+            -scheme StevePinyin \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/StevePinyinTestFlight.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/StevePinyinTestFlight.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath build/Export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/ExportOptions.plist"

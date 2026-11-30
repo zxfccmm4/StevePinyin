@@ -6,8 +6,8 @@
 
 **Contacts Pinyin, T9 Dialer & Avatar Toolbox for iOS**
 
-[![CI](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml)
-[![IPA Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml)
+[![iOS Build & Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ios.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ios.yml)
+[![Release](https://img.shields.io/github/v/release/zxfccmm4/StevePinyin?label=Release)](https://github.com/zxfccmm4/StevePinyin/releases/latest)
 ![Platform](https://img.shields.io/badge/iOS-27.0%2B-007AFF?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-F05138?logo=swift&logoColor=white)
 
@@ -70,7 +70,7 @@ xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
 
-Pushes and pull requests trigger [CI](.github/workflows/ci.yml); pushes to `ios27-upgrade` additionally build and publish an IPA via [IPA Release](.github/workflows/ipa-release.yml).
+Every non-doc push to `ios27-upgrade`, every `v*` tag, and manual workflow dispatch run [iOS Build & Release](.github/workflows/ios.yml) — executing simulator unit tests, packaging an unsigned IPA with auto-generated release notes via `gh release create`, and supporting optional TestFlight uploads.
 
 ## Tech Highlights
 

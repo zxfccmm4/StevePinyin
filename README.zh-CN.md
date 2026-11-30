@@ -6,8 +6,8 @@
 
 **iOS 联系人拼音、T9 拨号索引与头像工具箱**
 
-[![CI](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml)
-[![IPA Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml)
+[![iOS Build & Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ios.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ios.yml)
+[![Release](https://img.shields.io/github/v/release/zxfccmm4/StevePinyin?label=Release)](https://github.com/zxfccmm4/StevePinyin/releases/latest)
 ![Platform](https://img.shields.io/badge/iOS-27.0%2B-007AFF?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-F05138?logo=swift&logoColor=white)
 
@@ -70,7 +70,7 @@ xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
 
-push 与 PR 会自动触发 [CI](.github/workflows/ci.yml)；推送至 `ios27-upgrade` 还会通过 [IPA Release](.github/workflows/ipa-release.yml) 自动打包并发布 IPA。
+每次非文档推送至 `ios27-upgrade`、推送 `v*` 标签或手动触发均会运行 [iOS Build & Release](.github/workflows/ios.yml)：自动执行模拟器单元测试、打包未签名 IPA 并通过 `gh release create` 生成变更日志发布，同时支持手动触发上传 TestFlight。
 
 ## 技术要点
 
