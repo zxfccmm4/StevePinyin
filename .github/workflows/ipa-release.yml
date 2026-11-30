@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Pin Xcode 27.1 (matches local dev build 27A9275)
         run: |
@@ -28,7 +28,7 @@ jobs:
           xcodebuild -version
 
       - name: Cache SwiftPM dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('StevePinyin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
@@ -68,7 +68,7 @@ jobs:
           ls -lh "$GITHUB_WORKSPACE/$ASSET"
 
       - name: Create GitHub Release and upload IPA
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}-b${{ github.run_number }}
           name: StevePinyin v${{ env.VERSION }} build ${{ github.run_number }}
