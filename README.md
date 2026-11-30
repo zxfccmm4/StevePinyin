@@ -1,41 +1,64 @@
+<div align="center">
+
+<img src="StevePinyin/Assets.xcassets/AppLogo.imageset/icon_1024.png" width="96" alt="StevePinyin App Icon" />
+
 # StevePinyin
+
+**Contacts Pinyin, T9 Dialer & Avatar Toolbox for iOS**
 
 [![CI](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml)
 [![IPA Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml)
+![Platform](https://img.shields.io/badge/iOS-27.0%2B-007AFF?logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-F05138?logo=swift&logoColor=white)
 
 **English** · [简体中文](README.zh-CN.md)
 
-Contacts pinyin & avatar toolbox for iOS. It annotates Chinese contact names and company names with pinyin (heteronym-aware), generates T9 dialing indices, detects and merges duplicate contacts, and batch-imports contact avatars — with vCard and China yellow-page import built in.
+[Features](#features) · [Download & Install](#download--install) · [Development](#development) · [Tech Highlights](#tech-highlights) · [Contact](#contact)
 
-> **Branch note** — `ios27-upgrade` hosts the iOS app source. `main` is the avatar-package data repository consumed by the app at runtime (vCard / avatar JSON packages). The two branches are maintained independently.
+</div>
+
+---
+
+StevePinyin annotates Chinese contact names and company names with heteronym-aware pinyin, builds T9 dialing indices, detects and merges duplicate contacts, and batch-imports contact avatars — with vCard and China yellow-page import built in.
+
+> [!NOTE]
+> **Branch structure** — `ios27-upgrade` hosts the iOS app source code. `main` is the runtime avatar-package data repository (vCard / avatar JSON packages). Both branches are maintained independently.
 
 ## Features
 
-| Feature | Description |
-|---|---|
-| Pinyin annotation | Heteronym-aware pinyin for surnames and company names, in toned, plain, or initials format |
-| T9 dialing index | Pinyin initials for the dialer keyboard, so contacts can be found from the Phone app |
-| Duplicate detection | Merge and clean duplicates by name, phone, email, and pinyin |
-| Avatar import | Uniform, sequential, and manual matching modes; URL avatar packages; Apple Intelligence visual QC and semantic recommendations with automatic local fallback |
-| vCard & yellow pages | Local `.vcf` files, URL subscriptions, and one-tap import of common China support numbers |
-| Siri & Shortcuts | Annotate pinyin, build T9, detect duplicates, import avatars — all via voice or Shortcuts, with in-app search |
-| Performance observability | MetricKit + OSLog signposts end to end, with an in-app diagnostics dashboard |
+| Category | Capability | Details |
+|---|---|---|
+| **Contacts & Pinyin** | Pinyin annotation | Heteronym-aware pinyin for surnames and company names in toned, plain, or initials format |
+| | T9 dialing index | Generates pinyin initials for the Phone app dialer keyboard for instant lookup |
+| | Duplicate detection | Detects, merges, and cleans duplicate contacts by name, phone, email, and pinyin |
+| **Avatars & AI** | Smart avatar import | Uniform, sequential, and manual matching modes with URL avatar packages |
+| | Apple Intelligence | On-device visual quality check and semantic avatar recommendations with automatic local fallback |
+| **Import & System** | vCard & yellow pages | Local `.vcf` files, URL subscriptions, writable-container resolution, and one-tap China support numbers |
+| | Siri & Shortcuts | App Intents for pinyin annotation, T9 indexing, duplicate checks, avatar import, and in-app search |
+| **Observability** | Performance diagnostics | End-to-end MetricKit + OSLog signposts with an in-app diagnostics dashboard |
 
 ## Download & Install
 
-Every push to this repository builds an IPA automatically — grab it from [Releases](https://github.com/zxfccmm4/StevePinyin/releases).
+Every push to `ios27-upgrade` automatically builds and publishes an IPA on [**Releases**](https://github.com/zxfccmm4/StevePinyin/releases).
 
-The IPA is **unsigned** (no signing certificate on CI). Install it with one of:
+> [!IMPORTANT]
+> Release IPAs are **unsigned** (no signing certificate on CI). Choose one of the installation methods below:
 
-- **TrollStore** — install directly
-- **Sideloadly / AltStore** — re-sign with your own Apple ID, then install
+| Method | How to install |
+|---|---|
+| **TrollStore** | Install the downloaded `.ipa` directly |
+| **Sideloadly / AltStore** | Re-sign with your own Apple ID, then install |
 
-## Requirements
+## Development
 
-- iOS 27.0+
-- Xcode 27.1
+### Requirements
 
-## Build & Test
+- **iOS** 27.0+
+- **Xcode** 27.1
+
+### Build & Test
+
+Open `StevePinyin.xcodeproj` in Xcode and press `⌘R`, or run from the command line:
 
 ```bash
 # Build
@@ -47,22 +70,40 @@ xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
 
-Or just open the project in Xcode and hit ⌘R.
-
-Pushes and pull requests run GitHub Actions CI ([ci.yml](.github/workflows/ci.yml)); pushes additionally build and publish an IPA ([ipa-release.yml](.github/workflows/ipa-release.yml)).
+Pushes and pull requests trigger [CI](.github/workflows/ci.yml); pushes to `ios27-upgrade` additionally build and publish an IPA via [IPA Release](.github/workflows/ipa-release.yml).
 
 ## Tech Highlights
 
-- **SwiftUI + Liquid Glass** — unified `StudioPalette` adaptive Light/Dark design system with `glassEffect`, `GlassEffectContainer`, and `.glassProminent`
-- **FoundationModels** — `LanguageModelSession.DynamicProfile` with `@Generable` structured output and localized prompts
-- **Contacts & vCard pipeline** — 200-contact `CNSaveRequest` batches with 80 ms progress throttling and per-item fallback, plus automatic writable-container resolution and group fallback for vCard imports
-- **Image pipeline** — `CGImageSource` downsampling, `NSCache`, single-flight merging
-- **What's New** — versioned release catalog (`WhatsNewCoordinator`) with device-local read tracking and automatic/manual presentation
-- **Localization** — full `Localizable.xcstrings` coverage (including App Intents and AI prompts) across Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), English, Japanese, and Korean
-- **Dependency** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI) via SwiftPM
+- **SwiftUI + Liquid Glass** — Unified `StudioPalette` adaptive Light/Dark design system built on `glassEffect`, `GlassEffectContainer`, and `.glassProminent`.
+- **FoundationModels** — `LanguageModelSession.DynamicProfile` with `@Generable` structured output and localized prompts.
+- **Contacts & vCard Pipeline** — 200-contact `CNSaveRequest` batches, 80 ms progress throttling, per-item failure fallback, plus automatic writable-container resolution and group fallback for vCard imports.
+- **Image Pipeline** — `CGImageSource` downsampling, `NSCache` caching, and single-flight request deduplication.
+- **What's New** — Versioned release catalog (`WhatsNewCoordinator`) with device-local read tracking and automatic/manual presentation.
+- **Localization** — Full `Localizable.xcstrings` coverage (including App Intents and AI prompts) across Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), English, Japanese, and Korean.
+- **Dependency** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI) via Swift Package Manager.
+
+<details>
+<summary><strong>Project Structure</strong></summary>
+
+```text
+StevePinyin/
+├── Assets.xcassets/        # App icon, logo, and asset catalog
+├── Extensions/             # Swift & Contacts extensions
+├── Intents/                # App Intents & Siri Shortcuts
+├── Models/                 # Domain models & What's New catalog
+├── Services/               # Contacts, vCard, Avatar packages, Intelligence, Performance
+├── Theme/                  # StudioPalette & Liquid Glass design system
+├── UseCases/               # Business use cases (pinyin, avatar matching/import/deletion)
+├── Utilities/              # Shared helpers
+├── ViewModels/             # Feature view models
+├── Views/                  # SwiftUI screens & reusable components
+└── Localizable.xcstrings   # String catalog (7 locales)
+```
+
+</details>
 
 ## Contact
 
-- Twitter: [@st7evechou](https://twitter.com/st7evechou)
-- Telegram: [t.me/st7evee](https://t.me/st7evee)
-- Avatar package data: `main` branch / [vCards CN](https://github.com/metowolf/vCards)
+- **Twitter**: [@st7evechou](https://twitter.com/st7evechou)
+- **Telegram**: [t.me/st7evee](https://t.me/st7evee)
+- **Avatar Package Data**: `main` branch · [vCards CN](https://github.com/metowolf/vCards)

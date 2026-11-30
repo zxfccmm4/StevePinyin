@@ -1,41 +1,64 @@
+<div align="center">
+
+<img src="StevePinyin/Assets.xcassets/AppLogo.imageset/icon_1024.png" width="96" alt="StevePinyin 应用图标" />
+
 # StevePinyin
+
+**iOS 联系人拼音、T9 拨号索引与头像工具箱**
 
 [![CI](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ci.yml)
 [![IPA Release](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml/badge.svg?branch=ios27-upgrade)](https://github.com/zxfccmm4/StevePinyin/actions/workflows/ipa-release.yml)
+![Platform](https://img.shields.io/badge/iOS-27.0%2B-007AFF?logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-F05138?logo=swift&logoColor=white)
 
 [English](README.md) · **简体中文**
 
-iOS 联系人拼音与头像工具箱。为中文联系人补齐姓名 / 公司拼音（多音字识别），生成 T9 拨号索引，检测并合并重复联系人，批量导入匹配头像——内置 vCard 与中国黄页导入。
+[核心功能](#核心功能) · [下载安装](#下载安装) · [开发与构建](#开发与构建) · [技术要点](#技术要点) · [联系与数据源](#联系与数据源)
 
-> **分支说明** — `ios27-upgrade` 为本仓库的 iOS App 源码；`main` 是头像包数据源仓库（App 内可下载的 vCard / 头像 JSON 数据）。两个分支独立维护。
+</div>
 
-## 功能
+---
 
-| 功能 | 说明 |
-|---|---|
-| 拼音注音 | 多音字姓氏与机构名精准注音，支持带声调、全拼、首字母多种格式 |
-| T9 拨号索引 | 生成拨号键盘拼音缩写，便于在电话 App 中快速检索 |
-| 重复检测 | 按姓名、电话、邮箱、拼音多维合并清理重复联系人 |
-| 头像导入 | 统一 / 按序 / 手动三种匹配模式，支持 URL 头像包；Apple Intelligence 视觉质检与语义推荐，模型不可用时自动回退本地引擎 |
-| vCard 与黄页 | 本地 `.vcf` 文件、URL 订阅，中国常用客服号码一键导入 |
-| Siri 与快捷指令 | 批量加拼音、生成 T9、查重复、导入头像均可语音 / 快捷指令触发，支持应用内搜索 |
-| 性能观测 | MetricKit + OSLog signpost 全链路打点，内置 App 内诊断看板 |
+StevePinyin 为中文联系人补齐姓名与公司拼音（支持多音字识别），生成 T9 拨号索引，检测并合并重复联系人，支持批量匹配导入头像，并内置 vCard 与中国黄页导入能力。
+
+> [!NOTE]
+> **分支说明** — `ios27-upgrade` 为本仓库的 iOS App 源码分支；`main` 为运行时头像包数据源分支（vCard / 头像 JSON 包）。两个分支独立维护。
+
+## 核心功能
+
+| 模块 | 功能 | 说明 |
+|---|---|---|
+| **联系人与拼音** | 拼音注音 | 多音字姓氏与机构名精准注音，支持带声调、全拼、首字母格式 |
+| | T9 拨号索引 | 生成拨号键盘拼音缩写，便于在电话 App 中直接检索联系人 |
+| | 重复检测 | 按姓名、电话、邮箱、拼音多维检测、合并与清理重复联系人 |
+| **头像与智能** | 批量头像导入 | 支持统一 / 按序 / 手动三种匹配模式，支持 URL 头像包 |
+| | Apple Intelligence | 设备端视觉质检与语义头像推荐，模型不可用时自动平滑回退本地规则 |
+| **导入与系统集成** | vCard 与黄页 | 支持本地 `.vcf`、URL 订阅、自动解析可写容器及中国常用客服号码一键导入 |
+| | Siri 与快捷指令 | 批量加拼音、生成 T9、查重复、导入头像均可语音 / 快捷指令触发，支持应用内搜索 |
+| **可观测性** | 性能诊断 | MetricKit + OSLog signpost 全链路打点，内置 App 内诊断看板 |
 
 ## 下载安装
 
-每次推送都会自动打包 IPA 并发布到 [Releases](https://github.com/zxfccmm4/StevePinyin/releases)。
+每次推送到 `ios27-upgrade` 都会自动构建并发布 IPA 到 [**Releases**](https://github.com/zxfccmm4/StevePinyin/releases)。
 
-IPA 为**未签名**版本（CI 无证书），安装方式任选：
+> [!IMPORTANT]
+> CI 构建的 IPA 为**未签名**版本，可任选以下方式安装：
 
-- **TrollStore** — 直接安装
-- **Sideloadly / AltStore** — 用你自己的 Apple ID 重签后安装
+| 方式 | 安装说明 |
+|---|---|
+| **TrollStore** | 下载 `.ipa` 后直接安装 |
+| **Sideloadly / AltStore** | 使用个人 Apple ID 重签后安装 |
 
-## 环境要求
+## 开发与构建
 
-- iOS 27.0+
-- Xcode 27.1
+### 环境要求
 
-## 构建与测试
+- **iOS** 27.0+
+- **Xcode** 27.1
+
+### 构建与测试
+
+使用 Xcode 打开 `StevePinyin.xcodeproj` 按 `⌘R` 运行，或通过命令行执行：
 
 ```bash
 # 构建
@@ -47,22 +70,40 @@ xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
 ```
 
-也可以直接用 Xcode 打开工程，按 ⌘R 运行。
-
-push 与 PR 会自动触发 GitHub Actions CI（[ci.yml](.github/workflows/ci.yml)）；push 还会自动打包并发布 IPA（[ipa-release.yml](.github/workflows/ipa-release.yml)）。
+push 与 PR 会自动触发 [CI](.github/workflows/ci.yml)；推送至 `ios27-upgrade` 还会通过 [IPA Release](.github/workflows/ipa-release.yml) 自动打包并发布 IPA。
 
 ## 技术要点
 
-- **SwiftUI + Liquid Glass** — 统一设计系统：`StudioPalette` 明暗自适应色板、`glassEffect`、`GlassEffectContainer`、`.glassProminent`
-- **FoundationModels** — `LanguageModelSession.DynamicProfile` + `@Generable` 结构化输出，提示词全面本地化
-- **联系人与 vCard 管线** — 200 条 / 批 `CNSaveRequest` 写入、80 ms 进度节流、批写失败逐条回退；vCard 导入支持自动解析可写容器与群组回退
-- **图片管线** — `CGImageSource` 降采样、`NSCache` 缓存、单飞合并
-- **新功能导览** — `WhatsNewCoordinator` 版本化特性目录，本机记录已读状态，支持升级自动展示与手动重温
-- **本地化** — 全量 `Localizable.xcstrings` 覆盖（含 App Intents 与 AI 提示词），支持简体中文、繁体中文（台湾 / 香港）、英语、日语、韩语
-- **依赖** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI)（SwiftPM）
+- **SwiftUI + Liquid Glass** — 统一设计系统：`StudioPalette` 明暗自适应色板、`glassEffect`、`GlassEffectContainer`、`.glassProminent`。
+- **FoundationModels** — `LanguageModelSession.DynamicProfile` + `@Generable` 结构化输出，提示词全面本地化。
+- **联系人与 vCard 管线** — 200 条 / 批 `CNSaveRequest` 写入、80 ms 进度节流、批写失败逐条回退；vCard 导入支持自动解析可写容器与群组回退。
+- **图片管线** — `CGImageSource` 降采样、`NSCache` 缓存、单飞请求合并。
+- **新功能导览** — `WhatsNewCoordinator` 版本化特性目录，本机记录已读状态，支持升级自动展示与手动重温。
+- **本地化** — 全量 `Localizable.xcstrings` 覆盖（含 App Intents 与 AI 提示词），支持简体中文、繁体中文（台湾 / 香港）、英语、日语、韩语。
+- **依赖** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI)（Swift Package Manager）。
 
-## 联系
+<details>
+<summary><strong>项目结构</strong></summary>
 
-- Twitter：[@st7evechou](https://twitter.com/st7evechou)
-- Telegram：[t.me/st7evee](https://t.me/st7evee)
-- 头像包数据：`main` 分支 / [vCards CN](https://github.com/metowolf/vCards)
+```text
+StevePinyin/
+├── Assets.xcassets/        # 应用图标、Logo 与资源目录
+├── Extensions/             # Swift 与 Contacts 扩展
+├── Intents/                # App Intents 与 Siri 快捷指令
+├── Models/                 # 领域模型与 What's New 版本目录
+├── Services/               # 联系人、vCard、头像包、智能服务与性能监控
+├── Theme/                  # StudioPalette 与 Liquid Glass 设计系统
+├── UseCases/               # 业务用例（拼音维护、头像匹配 / 导入 / 删除）
+├── Utilities/              # 通用工具
+├── ViewModels/             # 视图模型
+├── Views/                  # SwiftUI 界面与复用组件
+└── Localizable.xcstrings   # 多语言词条目录（7 个语言区域）
+```
+
+</details>
+
+## 联系与数据源
+
+- **Twitter**：[@st7evechou](https://twitter.com/st7evechou)
+- **Telegram**：[t.me/st7evee](https://t.me/st7evee)
+- **头像包数据**：`main` 分支 · [vCards CN](https://github.com/metowolf/vCards)
