@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-01
+
+### Added
+- **内置离线中国黄页数据源。** 将 195 条官方中国黄页打包进应用资源，远端多镜像出现 TLS 失败或超时时自动无缝回退本地导入，国内网络与离线环境均可一键导入。
+
+### Fixed
+- **修复中国黄页导入容器/群组回退不全及确认弹窗吞提示问题。** 扩展 `VCardImportService` 对非 207 错误（含受限权限 `CNError 100`）与中途分组写入失败的无分组兜底，在首页补充导入遮罩、任务取消与确认弹窗关闭后的提示缓冲。
+- **修复批量导入头像与重复检测闪退风险。** 改为按 20 条分块流式拉取联系人、写入前去重并用 20 MB 有界 `NSCache` + `autoreleasepool` 控制内存与 XPC 峰值；为 GitHub 头像包/图标增加 jsDelivr 镜像回退；修复 `DuplicateContactDetectionUseCase` 重复键崩溃与 `MetricKit` 日志句柄用法，补全日语格式词条。
+- **修复 SwiftUI 弹窗与列表转场冲突。** 将悬浮进度条动画从根 `TabView` 收缩至悬浮容器，移除 `MatchPreviewView` 中与 `.onMove` 冲突的 `.reorderContainer` 并对菜单图标去重，消除多弹窗共用 zoom 转场源 ID 与连续切换竞态。
+
 ## [3.0.2] - 2026-12-01
 
 ### Fixed
