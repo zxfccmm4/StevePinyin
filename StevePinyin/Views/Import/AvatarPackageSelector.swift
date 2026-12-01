@@ -13,9 +13,7 @@ struct AvatarPackageSelector: View {
     @State private var newlyImportedPackageId: String?
     @State private var searchDebounceTask: Task<Void, Never>?
     @State private var highlightResetTask: Task<Void, Never>?
-    #if DEBUG
-    @State private var debugDetailPackage: AvatarPackage?
-    #endif
+    @State private var detailPackage: AvatarPackage?
     @Environment(\.dismiss) private var dismiss
     @Namespace private var zoomNamespace
 
@@ -116,6 +114,9 @@ struct AvatarPackageSelector: View {
                                                 },
                                                 onDelete: {
                                                     viewModel.deletePackage(package)
+                                                },
+                                                onShowDetail: {
+                                                    detailPackage = package
                                                 }
                                             )
                                             .appEntityIdentifier(
@@ -133,6 +134,9 @@ struct AvatarPackageSelector: View {
                                                 },
                                                 onDelete: {
                                                     viewModel.deletePackage(package)
+                                                },
+                                                onShowDetail: {
+                                                    detailPackage = package
                                                 }
                                             )
                                             .appEntityIdentifier(
@@ -152,19 +156,19 @@ struct AvatarPackageSelector: View {
             .systemCanvasScrollStyle()
             .navigationTitle(
                 isMultiSelectMode
-                    ? NSLocalizedString("Select Avatar Packages", comment: "")
-                    : NSLocalizedString("Select Avatar Package", comment: "")
+                    ? String(localized: "Select Avatar Packages")
+                    : String(localized: "Select Avatar Package")
             )
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $searchText,
                 placement: .automatic,
-                prompt: Text(NSLocalizedString("Search packages", comment: ""))
+                prompt: Text("Search packages")
             )
             .searchToolbarBehavior(.minimize)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         dismiss()
                     }
                 }
@@ -196,7 +200,7 @@ struct AvatarPackageSelector: View {
 
                 if isMultiSelectMode {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(NSLocalizedString("Done", comment: "")) {
+                        Button("Done") {
                             HapticManager.medium()
                             dismiss()
                         }
@@ -215,17 +219,15 @@ struct AvatarPackageSelector: View {
                 }
             )
         }
-        .alert(NSLocalizedString("Error", comment: ""), isPresented: $showingError) {
-            Button(NSLocalizedString("OK", comment: "")) {}
+        .alert("Error", isPresented: $showingError) {
+            Button("OK") {}
         } message: {
             Text(errorMessage)
         }
-        #if DEBUG
-        .sheet(item: $debugDetailPackage) { package in
+        .sheet(item: $detailPackage) { package in
             PackageDetailView(package: package, selectedIcons: .constant([:]))
                 .zoomTransitionDestination(sourceID: package.id, in: zoomNamespace)
         }
-        #endif
         .task {
             viewModel.loadSavedPackages()
             #if DEBUG
@@ -235,7 +237,7 @@ struct AvatarPackageSelector: View {
                 case "import":
                     showingImportSheet = true
                 case "detail":
-                    debugDetailPackage = viewModel.savedPackages.first
+                    detailPackage = viewModel.savedPackages.first
                 default:
                     break
                 }
@@ -260,7 +262,7 @@ struct AvatarPackageSelector: View {
     }
 
     private var categoryPickerSection: some View {
-        Picker(NSLocalizedString("Category", comment: ""), selection: $selectedCategory) {
+        Picker("Category", selection: $selectedCategory) {
             ForEach(PackageCategory.allCases, id: \.self) { category in
                 Text("\(category.title) (\(packageCountForCategory(category)))")
                     .tag(category)
@@ -281,10 +283,10 @@ struct AvatarPackageSelector: View {
                 )
 
                 VStack(spacing: 6) {
-                    Text(NSLocalizedString("No packages yet", comment: ""))
+                    Text("No packages yet")
                         .font(.title3.weight(.bold))
 
-                    Text(NSLocalizedString("Import your first avatar package to get started", comment: ""))
+                    Text("Import your first avatar package to get started")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -294,7 +296,7 @@ struct AvatarPackageSelector: View {
                     HapticManager.medium()
                     showingImportSheet = true
                 } label: {
-                    Label(NSLocalizedString("Import Package", comment: ""), systemImage: "plus")
+                    Label("Import Package", systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)

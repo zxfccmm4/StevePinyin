@@ -15,6 +15,7 @@ struct ImportAvatarsView: View {
     @State private var showDeleteAvatarsSheet = false
     @State private var showDeleteAllConfirmation = false
     @State private var showingImportPackageSheet = false
+    @State private var importPackageZoomSourceID: String?
     @State private var downloadURLFieldVisible = false
     @Namespace private var zoomNamespace
     private let initialPackageID: String?
@@ -61,7 +62,7 @@ struct ImportAvatarsView: View {
             Button(String(localized: "delete_all_avatars_confirm_button"), role: .destructive) {
                 Task { await viewModel.deleteAllContactAvatars() }
             }
-            Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
         .alert(String(localized: "Import Result"), isPresented: $viewModel.showingAlert) {
             Button(String(localized: "OK"), role: .cancel) {}
@@ -72,10 +73,19 @@ struct ImportAvatarsView: View {
             viewModel: viewModel,
             packageZoomNamespace: currentStep == .selectPackage ? zoomNamespace : nil
         )
-        .sheet(isPresented: $showingImportPackageSheet) {
+        .sheet(
+            isPresented: $showingImportPackageSheet,
+            onDismiss: {
+                importPackageZoomSourceID = nil
+            }
+        ) {
             ImportPackageView(
                 viewModel: viewModel,
                 isPresented: $showingImportPackageSheet
+            )
+            .zoomTransitionDestination(
+                sourceID: importPackageZoomSourceID ?? "importPackageButton",
+                in: (currentStep == .selectPackage && importPackageZoomSourceID != nil) ? zoomNamespace : nil
             )
         }
         .sheet(isPresented: $showManualSelectionSheet) {
@@ -145,7 +155,10 @@ struct ImportAvatarsView: View {
                 onCancel: { dismiss() },
                 hasSavedPackages: !viewModel.savedPackages.isEmpty,
                 onOpenPackageLibrary: { viewModel.showingPackageSelector = true },
-                onImportPackageURL: { showingImportPackageSheet = true }
+                onImportPackageURL: {
+                    importPackageZoomSourceID = nil
+                    showingImportPackageSheet = true
+                }
             )
             .padding(.horizontal, 16)
             .padding(.bottom, 10)
@@ -159,7 +172,7 @@ struct ImportAvatarsView: View {
                 Button {
                     showDeleteAvatarsSheet = true
                 } label: {
-                    Label(NSLocalizedString("Delete Avatars", comment: ""), systemImage: "person.crop.circle.badge.minus")
+                    Label("Delete Avatars", systemImage: "person.crop.circle.badge.minus")
                 }
 
                 Button(role: .destructive) {
@@ -219,7 +232,10 @@ struct ImportAvatarsView: View {
             ImportAvatarPackageSection(
                 viewModel: viewModel,
                 zoomNamespace: zoomNamespace,
-                onImportPackageURL: { showingImportPackageSheet = true }
+                onImportPackageURL: {
+                    importPackageZoomSourceID = "importPackageButton"
+                    showingImportPackageSheet = true
+                }
             )
         case .selectMode:
             ImportModeSelectionSection(

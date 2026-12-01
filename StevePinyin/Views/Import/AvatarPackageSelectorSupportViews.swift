@@ -12,6 +12,7 @@ struct GridPackageCard: View, Equatable {
     var zoomNamespace: Namespace.ID? = nil
     let onSelect: () -> Void
     let onDelete: () -> Void
+    let onShowDetail: () -> Void
 
     static func == (lhs: GridPackageCard, rhs: GridPackageCard) -> Bool {
         lhs.package == rhs.package &&
@@ -27,7 +28,8 @@ struct GridPackageCard: View, Equatable {
             isNewlyImported: isNewlyImported,
             zoomNamespace: zoomNamespace,
             onPrimaryTap: onSelect,
-            onDelete: onDelete
+            onDelete: onDelete,
+            onShowDetail: onShowDetail
         )
     }
 }
@@ -39,6 +41,7 @@ struct GridMultiSelectCard: View, Equatable {
     var zoomNamespace: Namespace.ID? = nil
     let onToggle: () -> Void
     let onDelete: () -> Void
+    let onShowDetail: () -> Void
 
     static func == (lhs: GridMultiSelectCard, rhs: GridMultiSelectCard) -> Bool {
         lhs.package == rhs.package &&
@@ -55,7 +58,8 @@ struct GridMultiSelectCard: View, Equatable {
             isNewlyImported: isNewlyImported,
             zoomNamespace: zoomNamespace,
             onPrimaryTap: onToggle,
-            onDelete: onDelete
+            onDelete: onDelete,
+            onShowDetail: onShowDetail
         )
     }
 }
@@ -68,8 +72,8 @@ private struct PackageGridCardContent: View {
     let zoomNamespace: Namespace.ID?
     let onPrimaryTap: () -> Void
     let onDelete: () -> Void
+    let onShowDetail: () -> Void
 
-    @State private var showingDetail = false
     @State private var showingDeleteAlert = false
 
     private var highlightTint: Color? {
@@ -126,7 +130,7 @@ private struct PackageGridCardContent: View {
 
                 Button {
                     HapticManager.light()
-                    showingDetail = true
+                    onShowDetail()
                 } label: {
                     Image(systemName: "info.circle")
                         .font(.subheadline)
@@ -154,39 +158,29 @@ private struct PackageGridCardContent: View {
         }
         .contextMenu {
             Button {
-                showingDetail = true
+                onShowDetail()
             } label: {
-                Label(NSLocalizedString("Details", comment: ""), systemImage: "info.circle")
+                Label("Details", systemImage: "info.circle")
             }
 
             if !package.isDefault {
                 Button(role: .destructive) {
                     showingDeleteAlert = true
                 } label: {
-                    Label(NSLocalizedString("Delete", comment: ""), systemImage: "trash")
+                    Label("Delete", systemImage: "trash")
                 }
             }
         }
-        .sheet(isPresented: $showingDetail) {
-            PackageDetailView(
-                package: package,
-                selectedIcons: .constant([:])
-            )
-            .zoomTransitionDestination(sourceID: package.id, in: zoomNamespace)
-        }
-        .alert(NSLocalizedString("Confirm Delete", comment: ""), isPresented: $showingDeleteAlert) {
-            Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
+        .alert("Confirm Delete", isPresented: $showingDeleteAlert) {
+            Button("Delete", role: .destructive) {
                 HapticManager.warning()
                 onDelete()
             }
-            Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text(
                 String(
-                    format: NSLocalizedString(
-                        "Are you sure you want to delete the package \"%@\"? This action cannot be undone.",
-                        comment: ""
-                    ),
+                    format: String(localized: "Are you sure you want to delete the package \"%@\"? This action cannot be undone."),
                     package.name
                 )
             )
@@ -253,10 +247,10 @@ enum SortOption: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .newest: NSLocalizedString("Newest", comment: "")
-        case .oldest: NSLocalizedString("Oldest", comment: "")
-        case .name: NSLocalizedString("Name", comment: "")
-        case .iconCount: NSLocalizedString("Icon Count", comment: "")
+        case .newest: String(localized: "Newest")
+        case .oldest: String(localized: "Oldest")
+        case .name: String(localized: "Name")
+        case .iconCount: String(localized: "Icon Count")
         }
     }
 
@@ -277,9 +271,9 @@ enum PackageCategory: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .all: NSLocalizedString("All", comment: "")
-        case .system: NSLocalizedString("System", comment: "")
-        case .custom: NSLocalizedString("Custom", comment: "")
+        case .all: String(localized: "All")
+        case .system: String(localized: "System")
+        case .custom: String(localized: "Custom")
         }
     }
 }

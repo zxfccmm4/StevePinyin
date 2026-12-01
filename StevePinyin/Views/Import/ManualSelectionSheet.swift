@@ -13,6 +13,7 @@ struct ManualSelectionSheet: View {
     @Bindable var viewModel: ImportAvatarsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var avatarPickerItem: AvatarPickerItem?
+    @State private var pendingAvatarSelection: (contact: CNContact, avatar: AvatarIcon)?
     @Namespace private var zoomNamespace
 
     private var allSelectedIcons: [AvatarIcon] {
@@ -46,9 +47,9 @@ struct ManualSelectionSheet: View {
                     if viewModel.contactsNeedingSelection.isEmpty {
                         ImportEmptyStateView(
                             icon: "person.slash",
-                            message: NSLocalizedString("No contacts without avatars found", comment: ""),
+                            message: String(localized: "No contacts without avatars found"),
                             action: { dismiss() },
-                            actionLabel: NSLocalizedString("Done", comment: "")
+                            actionLabel: String(localized: "Done")
                         )
                     } else {
                         if let nextPending = pendingContacts.first {
@@ -69,7 +70,7 @@ struct ManualSelectionSheet: View {
 
                         if !pendingContacts.isEmpty {
                             contactsGroupSection(
-                                title: NSLocalizedString("Awaiting Selection", comment: ""),
+                                title: String(localized: "Awaiting Selection"),
                                 tint: .orange,
                                 contacts: pendingContacts
                             )
@@ -77,7 +78,7 @@ struct ManualSelectionSheet: View {
 
                         if !completedContacts.isEmpty {
                             contactsGroupSection(
-                                title: NSLocalizedString("Selected", comment: ""),
+                                title: String(localized: "Selected"),
                                 tint: .green,
                                 contacts: completedContacts
                             )
@@ -89,29 +90,32 @@ struct ManualSelectionSheet: View {
                 .padding(.bottom, 24)
             }
             .systemCanvasScrollStyle()
-            .navigationTitle(NSLocalizedString("Select Avatars", comment: ""))
+            .navigationTitle("Select Avatars")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Close", comment: "")) {
+                    Button("Close") {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "")) {
+                    Button("Done") {
                         dismiss()
                     }
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.capsule)
                 }
             }
-            .sheet(item: $avatarPickerItem) { item in
+            .sheet(
+                item: $avatarPickerItem,
+                onDismiss: applyPendingAvatarSelection
+            ) { item in
                 MultiPackageAvatarPickerSheet(
                     contact: item.contact,
                     icons: item.icons,
                     recommendations: item.recommendations,
                     onSelect: { avatar in
-                        viewModel.setAvatar(avatar, forContact: item.contact)
+                        pendingAvatarSelection = (contact: item.contact, avatar: avatar)
                         avatarPickerItem = nil
                     }
                 )
@@ -130,11 +134,11 @@ struct ManualSelectionSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(NSLocalizedString("Manual Assignment", comment: ""))
+                        Text("Manual Assignment")
                             .font(.headline)
                             .foregroundStyle(.primary)
 
-                        Text(NSLocalizedString("Choose avatars contact by contact when you want more control than single or sequential import.", comment: ""))
+                        Text("Choose avatars contact by contact when you want more control than single or sequential import.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -153,19 +157,19 @@ struct ManualSelectionSheet: View {
 
                 HStack(spacing: 8) {
                     GlassMetricBadge(
-                        title: NSLocalizedString("Selected", comment: ""),
+                        title: String(localized: "Selected"),
                         value: "\(completedContacts.count)",
                         systemImage: "checkmark.circle.fill",
                         tint: .green
                     )
                     GlassMetricBadge(
-                        title: NSLocalizedString("Remaining", comment: ""),
+                        title: String(localized: "Remaining"),
                         value: "\(pendingContacts.count)",
                         systemImage: "hourglass",
                         tint: .orange
                     )
                     GlassMetricBadge(
-                        title: NSLocalizedString("Library", comment: ""),
+                        title: String(localized: "Library"),
                         value: "\(allSelectedIcons.count)",
                         systemImage: "photo.stack",
                         tint: .blue
@@ -214,7 +218,7 @@ struct ManualSelectionSheet: View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(pendingContacts.isEmpty ? NSLocalizedString("All Set", comment: "") : NSLocalizedString("Awaiting Selection", comment: ""))
+                    Text(pendingContacts.isEmpty ? String(localized: "All Set") : String(localized: "Awaiting Selection"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
 
@@ -226,7 +230,7 @@ struct ManualSelectionSheet: View {
 
                 Spacer(minLength: 8)
 
-                Button(NSLocalizedString("Done", comment: "")) {
+                Button("Done") {
                     HapticManager.light()
                     dismiss()
                 }
@@ -249,12 +253,21 @@ struct ManualSelectionSheet: View {
     private func openPicker(for contact: CNContact, sourceID: String) {
         let icons = allSelectedIcons
         guard !icons.isEmpty else { return }
+        pendingAvatarSelection = nil
         avatarPickerItem = AvatarPickerItem(
             contact: contact,
             icons: icons,
             recommendations: viewModel.avatarRecommendations(forContact: contact),
             transitionSourceID: sourceID
         )
+    }
+
+    private func applyPendingAvatarSelection() {
+        guard let pending = pendingAvatarSelection else { return }
+        pendingAvatarSelection = nil
+        withAnimation(.snappy(duration: 0.25)) {
+            viewModel.setAvatar(pending.avatar, forContact: pending.contact)
+        }
     }
 }
 
