@@ -16,7 +16,7 @@ enum IconType: String, Codable, CaseIterable {
 }
 
 // MARK: - 统一的图标模型
-struct Icon: Identifiable, Codable, Equatable, Hashable {
+struct Icon: Identifiable, Codable, Equatable, Hashable, Sendable {
     let name: String
     let url: String
     

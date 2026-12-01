@@ -99,28 +99,7 @@ final class AvatarThumbnailStore {
         }
 
         let task = Task<UIImage?, Never> {
-            guard let url = URL(string: urlString) else { return nil }
-            let candidates = GitHubMirrorURLResolver.candidateURLs(for: url)
-            for candidate in candidates {
-                guard !Task.isCancelled else { return nil }
-                do {
-                    let (data, response) = try await AvatarNetworkConfiguration.session.data(from: candidate)
-                    if let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) == false {
-                        continue
-                    }
-                    let decoded = await Task.detached(priority: .utility) {
-                        autoreleasepool {
-                            AvatarImageDownsampler.downsample(data: data, maxPixelSize: bucketedPixelSize)
-                        }
-                    }.value
-                    if let decoded {
-                        return decoded
-                    }
-                } catch {
-                    continue
-                }
-            }
-            return nil
+            await Self.fetchRemoteThumbnail(urlString: urlString, maxPixelSize: bucketedPixelSize)
         }
 
         inFlightTasks[key] = task
@@ -159,11 +138,7 @@ final class AvatarThumbnailStore {
         }
 
         let task = Task<UIImage?, Never> {
-            await Task.detached(priority: .utility) {
-                autoreleasepool {
-                    AvatarImageDownsampler.downsample(data: preferredData, maxPixelSize: bucketedPixelSize)
-                }
-            }.value
+            await Self.decodeThumbnail(data: preferredData, maxPixelSize: bucketedPixelSize)
         }
 
         inFlightTasks[key] = task
@@ -174,6 +149,34 @@ final class AvatarThumbnailStore {
             decodedCache.setObject(decoded, forKey: key as NSString, cost: imageCost(decoded))
         }
         return decoded
+    }
+
+    nonisolated private static func fetchRemoteThumbnail(urlString: String, maxPixelSize: Int) async -> UIImage? {
+        guard let url = URL(string: urlString) else { return nil }
+        let candidates = GitHubMirrorURLResolver.candidateURLs(for: url)
+        for candidate in candidates {
+            guard !Task.isCancelled else { return nil }
+            do {
+                let (data, response) = try await AvatarNetworkConfiguration.session.data(from: candidate)
+                if let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) == false {
+                    continue
+                }
+                if let decoded = await decodeThumbnail(data: data, maxPixelSize: maxPixelSize) {
+                    return decoded
+                }
+            } catch {
+                continue
+            }
+        }
+        return nil
+    }
+
+    nonisolated private static func decodeThumbnail(data: Data, maxPixelSize: Int) async -> UIImage? {
+        await Task.detached(priority: .utility) {
+            autoreleasepool {
+                AvatarImageDownsampler.downsample(data: data, maxPixelSize: maxPixelSize)
+            }
+        }.value
     }
 
     private func bucketPixelSize(_ pixelSize: Int) -> Int {

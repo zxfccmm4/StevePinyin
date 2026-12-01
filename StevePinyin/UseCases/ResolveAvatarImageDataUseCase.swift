@@ -4,11 +4,11 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-protocol AvatarImageDataResolving {
+protocol AvatarImageDataResolving: Sendable {
     func imageData(for icon: Icon) async throws -> Data
 }
 
-final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
+final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
     private static let maxAvatarPixelDimension = 512
     private static let maxEncodedAvatarBytes = 250 * 1024
     private static let safeDirectContactImageUTIs: Set<String> = [

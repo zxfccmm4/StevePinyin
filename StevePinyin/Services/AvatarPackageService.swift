@@ -53,19 +53,23 @@ actor AvatarPackageService {
 
     func loadSavedPackages() async -> [AvatarPackage] {
         await PerformanceMonitor.shared.trackAvatarPackageLoading(source: "local saved packages") {
-            do {
-                if let packages: [AvatarPackage] = try await storageService.load(forKey: storageKey) {
-                    let filtered = packages.filter { $0.id != "sf-symbols" }
-                    if !hasSyncedInitialSpotlightIndex {
-                        hasSyncedInitialSpotlightIndex = true
-                        await syncSpotlightIndex(for: filtered)
-                    }
-                    return filtered
+            await performLoadSavedPackages()
+        }
+    }
+
+    private func performLoadSavedPackages() async -> [AvatarPackage] {
+        do {
+            if let packages: [AvatarPackage] = try await storageService.load(forKey: storageKey) {
+                let filtered = packages.filter { $0.id != "sf-symbols" }
+                if !hasSyncedInitialSpotlightIndex {
+                    hasSyncedInitialSpotlightIndex = true
+                    await syncSpotlightIndex(for: filtered)
                 }
-                return []
-            } catch {
-                return []
+                return filtered
             }
+            return []
+        } catch {
+            return []
         }
     }
 
@@ -105,96 +109,100 @@ actor AvatarPackageService {
 
     func downloadPackage(from rawURLString: String) async throws -> AvatarPackage {
         try await PerformanceMonitor.shared.trackAvatarPackageLoading(source: "remote package") {
-            let trimmed = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else {
-                throw AvatarPackageServiceError.emptyURL
-            }
+            try await performDownloadPackage(from: rawURLString)
+        }
+    }
 
-            let normalizedURLString: String
-            if trimmed.lowercased().hasPrefix("http://") || trimmed.lowercased().hasPrefix("https://") {
-                normalizedURLString = trimmed
-            } else {
-                normalizedURLString = "https://" + trimmed
-            }
+    private func performDownloadPackage(from rawURLString: String) async throws -> AvatarPackage {
+        let trimmed = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw AvatarPackageServiceError.emptyURL
+        }
 
-            guard let url = URL(string: normalizedURLString) else {
-                throw AvatarPackageServiceError.invalidURL
-            }
+        let normalizedURLString: String
+        if trimmed.lowercased().hasPrefix("http://") || trimmed.lowercased().hasPrefix("https://") {
+            normalizedURLString = trimmed
+        } else {
+            normalizedURLString = "https://" + trimmed
+        }
 
-            let candidateURLs = GitHubMirrorURLResolver.candidateURLs(for: url)
-            var lastNetworkError: Error?
-            var responseData: Data?
+        guard let url = URL(string: normalizedURLString) else {
+            throw AvatarPackageServiceError.invalidURL
+        }
 
-            for candidateURL in candidateURLs {
-                try Task.checkCancellation()
-                do {
-                    var request = URLRequest(url: candidateURL)
-                    request.timeoutInterval = 15
-                    request.cachePolicy = .reloadIgnoringLocalCacheData
+        let candidateURLs = GitHubMirrorURLResolver.candidateURLs(for: url)
+        var lastNetworkError: Error?
+        var responseData: Data?
 
-                    let (data, response) = try await URLSession.shared.data(for: request)
+        for candidateURL in candidateURLs {
+            try Task.checkCancellation()
+            do {
+                var request = URLRequest(url: candidateURL)
+                request.timeoutInterval = 15
+                request.cachePolicy = .reloadIgnoringLocalCacheData
 
-                    guard let httpResponse = response as? HTTPURLResponse else {
-                        lastNetworkError = AvatarPackageServiceError.invalidServerResponse
-                        continue
-                    }
+                let (data, response) = try await URLSession.shared.data(for: request)
 
-                    guard (200 ... 299).contains(httpResponse.statusCode) else {
-                        lastNetworkError = AvatarPackageServiceError.serverStatusCode(httpResponse.statusCode)
-                        continue
-                    }
-
-                    responseData = data
-                    break
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    lastNetworkError = error
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    lastNetworkError = AvatarPackageServiceError.invalidServerResponse
+                    continue
                 }
+
+                guard (200 ... 299).contains(httpResponse.statusCode) else {
+                    lastNetworkError = AvatarPackageServiceError.serverStatusCode(httpResponse.statusCode)
+                    continue
+                }
+
+                responseData = data
+                break
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastNetworkError = error
+            }
+        }
+
+        do {
+            guard let data = responseData else {
+                throw lastNetworkError ?? AvatarPackageServiceError.invalidServerResponse
             }
 
             do {
-                guard let data = responseData else {
-                    throw lastNetworkError ?? AvatarPackageServiceError.invalidServerResponse
-                }
+                let remotePackage = try JSONDecoder().decode(RemoteAvatarPackage.self, from: data)
 
-                do {
-                    let remotePackage = try JSONDecoder().decode(RemoteAvatarPackage.self, from: data)
-
-                    return AvatarPackage(
-                        id: UUID().uuidString,
-                        name: remotePackage.name,
-                        description: remotePackage.description,
-                        icons: remotePackage.icons.map { icon in
-                            Icon(
-                                name: icon.name.replacingOccurrences(of: ".png", with: ""),
-                                url: icon.url
-                            )
-                        },
-                        isDefault: false,
-                        createdAt: Date()
-                    )
-                } catch {
-                    throw AvatarPackageServiceError.invalidPackageFormat
-                }
-            } catch let error as AvatarPackageServiceError {
-                throw error
-            } catch let error as URLError {
-                switch error.code {
-                case .timedOut:
-                    throw AvatarPackageServiceError.timeout
-                case .notConnectedToInternet:
-                    throw AvatarPackageServiceError.noInternet
-                case .cannotFindHost:
-                    throw AvatarPackageServiceError.cannotFindHost
-                case .cannotConnectToHost:
-                    throw AvatarPackageServiceError.cannotConnectToHost
-                default:
-                    throw AvatarPackageServiceError.unknown(error)
-                }
+                return AvatarPackage(
+                    id: UUID().uuidString,
+                    name: remotePackage.name,
+                    description: remotePackage.description,
+                    icons: remotePackage.icons.map { icon in
+                        Icon(
+                            name: icon.name.replacingOccurrences(of: ".png", with: ""),
+                            url: icon.url
+                        )
+                    },
+                    isDefault: false,
+                    createdAt: Date()
+                )
             } catch {
+                throw AvatarPackageServiceError.invalidPackageFormat
+            }
+        } catch let error as AvatarPackageServiceError {
+            throw error
+        } catch let error as URLError {
+            switch error.code {
+            case .timedOut:
+                throw AvatarPackageServiceError.timeout
+            case .notConnectedToInternet:
+                throw AvatarPackageServiceError.noInternet
+            case .cannotFindHost:
+                throw AvatarPackageServiceError.cannotFindHost
+            case .cannotConnectToHost:
+                throw AvatarPackageServiceError.cannotConnectToHost
+            default:
                 throw AvatarPackageServiceError.unknown(error)
             }
+        } catch {
+            throw AvatarPackageServiceError.unknown(error)
         }
     }
 

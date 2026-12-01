@@ -254,4 +254,82 @@ struct ContactAvatarImportUseCaseTests {
             _ = try AvatarImageDataResolverUseCase.normalizeAvatarImageData(garbage)
         }
     }
+
+    @Test("Concurrent delayed multi-icon imports resolve each icon once and preserve exact per-contact payloads")
+    func concurrentDelayedMultiIconImportsPreservePayloadsWithoutPrematureGroupExit() async throws {
+        let totalContacts = 24
+        let contacts = (0 ..< totalContacts).map { idx in
+            ContactFixtures.makeContact(familyName: "并", givenName: "发\(idx)")
+        }
+        let icons = (0 ..< totalContacts).map { idx in
+            Icon(name: "icon-\(idx)", url: "https://example.com/icon-\(idx).png")
+        }
+        let failingIndices: Set<Int> = [3, 9, 15, 22]
+
+        var expectedPayloadByContactID: [String: Data] = [:]
+        var outcomesByIcon: [Icon: Result<Data, Error>] = [:]
+        for idx in 0 ..< totalContacts {
+            if failingIndices.contains(idx) {
+                outcomesByIcon[icons[idx]] = .failure(ContactAvatarImportTestError.resolveFailed)
+            } else {
+                let payload = Data("payload-\(idx)".utf8)
+                outcomesByIcon[icons[idx]] = .success(payload)
+                expectedPayloadByContactID[contacts[idx].stableIdentifier] = payload
+            }
+        }
+
+        let contactsByID = Dictionary(
+            contacts.map { ($0.stableIdentifier, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let mockService = MockContactService(unifiedContacts: contactsByID)
+        let resolver = DelayedPerIconAvatarImageDataResolver(outcomes: outcomesByIcon, delayMilliseconds: 4)
+        let sut = ContactAvatarImportUseCase(
+            contactService: mockService,
+            imageDataResolver: resolver,
+            delayNanoseconds: 0
+        )
+
+        let matches = zip(contacts, icons).map { ($0, $1) }
+        let result = await sut.importAvatars(matches: matches) { _ in }
+
+        #expect(result.successCount == totalContacts - failingIndices.count)
+        #expect(result.failureCount == failingIndices.count)
+
+        let requestCounts = await resolver.requestCountsSnapshot()
+        for icon in icons {
+            #expect(requestCounts[icon] == 1)
+        }
+
+        let updatedContacts = await mockService.updatedContactsSnapshot()
+        #expect(updatedContacts.count == expectedPayloadByContactID.count)
+        for updated in updatedContacts {
+            let expected = try #require(expectedPayloadByContactID[updated.stableIdentifier])
+            #expect(updated.imageData == expected)
+        }
+    }
+}
+
+private actor DelayedPerIconAvatarImageDataResolver: AvatarImageDataResolving {
+    private let outcomes: [Icon: Result<Data, Error>]
+    private let delayMilliseconds: Int
+    private var requestCounts: [Icon: Int] = [:]
+
+    init(outcomes: [Icon: Result<Data, Error>], delayMilliseconds: Int) {
+        self.outcomes = outcomes
+        self.delayMilliseconds = delayMilliseconds
+    }
+
+    func imageData(for icon: Icon) async throws -> Data {
+        requestCounts[icon, default: 0] += 1
+        try? await Task.sleep(for: .milliseconds(delayMilliseconds))
+        guard let outcome = outcomes[icon] else {
+            throw ContactAvatarImportTestError.resolveFailed
+        }
+        return try outcome.get()
+    }
+
+    func requestCountsSnapshot() -> [Icon: Int] {
+        requestCounts
+    }
 }

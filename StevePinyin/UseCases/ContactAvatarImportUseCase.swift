@@ -31,6 +31,11 @@ final class ContactAvatarImportUseCase {
         let error: Error?
     }
 
+    private struct ResolvedIconData: Sendable {
+        let icon: Icon
+        let result: Result<Data, Error>
+    }
+
     private let contactService: any ContactServing
     private let imageDataResolver: any AvatarImageDataResolving
     private let delayNanoseconds: UInt64
@@ -310,40 +315,51 @@ final class ContactAvatarImportUseCase {
         let uniqueIcons = Array(Set(icons))
         guard uniqueIcons.isEmpty == false else { return [:] }
 
-        return await withTaskGroup(of: (Icon, Result<Data, Error>).self) { group in
+        let resolver = imageDataResolver
+
+        // Work around Swift 6.3/6.4 LLVM DSE miscompilation (swiftlang/swift#92698, #93208)
+        // where TaskGroup children returning a tuple from do/catch lose their result and can
+        // crash in swift::AsyncTask::completeFuture -> __cxa_pure_virtual under -O.
+        return await withTaskGroup(of: ResolvedIconData.self) { group in
             var nextIndex = 0
             let initialBatchCount = min(Self.maxConcurrentDownloads, uniqueIcons.count)
 
             while nextIndex < initialBatchCount {
                 let icon = uniqueIcons[nextIndex]
                 nextIndex += 1
-                group.addTask { [imageDataResolver] in
-                    do {
-                        return (icon, .success(try await imageDataResolver.imageData(for: icon)))
-                    } catch {
-                        return (icon, .failure(error))
-                    }
+                group.addTask {
+                    await Self.fetchIconData(for: icon, using: resolver)
                 }
             }
 
             var resolvedData: [Icon: Result<Data, Error>] = [:]
             resolvedData.reserveCapacity(uniqueIcons.count)
 
-            for await (icon, result) in group {
-                resolvedData[icon] = result
+            for await item in group {
+                resolvedData[item.icon] = item.result
                 if nextIndex < uniqueIcons.count, Task.isCancelled == false {
                     let nextIcon = uniqueIcons[nextIndex]
                     nextIndex += 1
-                    group.addTask { [imageDataResolver] in
-                        do {
-                            return (nextIcon, .success(try await imageDataResolver.imageData(for: nextIcon)))
-                        } catch {
-                            return (nextIcon, .failure(error))
-                        }
+                    group.addTask {
+                        await Self.fetchIconData(for: nextIcon, using: resolver)
                     }
                 }
             }
             return resolvedData
         }
+    }
+
+    private static func fetchIconData(
+        for icon: Icon,
+        using resolver: any AvatarImageDataResolving
+    ) async -> ResolvedIconData {
+        let result: Result<Data, Error>
+        do {
+            let data = try await resolver.imageData(for: icon)
+            result = .success(data)
+        } catch {
+            result = .failure(error)
+        }
+        return ResolvedIconData(icon: icon, result: result)
     }
 }
