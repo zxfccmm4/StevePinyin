@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-01
+
+### Fixed
+- **修复头像导入报 `Image data was not prepared` 错误。** 在 `ContactAvatarImportUseCase` 中为未命中预加载缓存的头像增加按需解析兜底，避免中断批量写入并保留真实底层错误。
+- **修复中国黄页下载报 TLS 安全连接失败问题。** 在 `VCardImportService` 新增多源顺序回退下载，并在 `ImportVCardViewModel` 优先使用 `cdn.jsdelivr.net` / `fastly.jsdelivr.net` 镜像再回退至 GitHub 直连。
+
 ## [3.0.1] - 2026-12-01
 
 ### Added
