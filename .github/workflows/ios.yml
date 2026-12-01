@@ -2,8 +2,11 @@ name: iOS Build & Release
 
 on:
   push:
+    branches: [ios27-upgrade]
     paths-ignore:
       - "**.md"
+    tags:
+      - "v*"
   pull_request:
     branches: [ios27-upgrade]
     paths-ignore:
@@ -56,7 +59,6 @@ jobs:
       - name: Run unit tests
         run: |
           set -o pipefail
-          # Pick the first available iPhone simulator by UDID — immune to device-name drift
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -90,11 +92,43 @@ jobs:
     if: (github.event_name == 'push' && (github.ref == 'refs/heads/ios27-upgrade' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      IS_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Validate release tag and CHANGELOG.md
+        if: env.IS_RELEASE_TAG == 'true'
+        run: |
+          set -euo pipefail
+          PROJECT_VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' StevePinyin.xcodeproj/project.pbxproj | head -1)"
+          if [[ "$GITHUB_REF_NAME" != "v${PROJECT_VERSION}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match MARKETING_VERSION=${PROJECT_VERSION} in project.pbxproj."
+            exit 1
+          fi
+          python3 - "$PROJECT_VERSION" << 'PYEOF'
+          import sys
+          version = sys.argv[1]
+          lines = open("CHANGELOG.md", encoding="utf-8").read().splitlines()
+          found = False
+          body = []
+          for line in lines:
+              if line.startswith("## ["):
+                  if found:
+                      break
+                  if line.startswith(f"## [{version}]"):
+                      found = True
+                      continue
+              elif found:
+                  body.append(line)
+          if not found or not "\n".join(body).strip():
+              print(f"::error::CHANGELOG.md has no non-empty '## [{version}]' section.", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified CHANGELOG.md section for {version}.")
+          PYEOF
 
       - name: Pin Xcode 27.1 (matches local dev build 27A9275)
         run: |
@@ -140,7 +174,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="v${VERSION}-b${{ github.run_number }}"
+            TAG="v${VERSION}-b${{ github.run_number }}-${GITHUB_SHA::7}"
           fi
 
           rm -rf build/ipa
@@ -168,27 +202,52 @@ jobs:
           IPA="${{ steps.package.outputs.ipa_name }}"
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
 
-          PREV_TAG="$(git tag --sort=-creatordate | grep -v "^${TAG}$" | head -1 || true)"
+          if [[ "$IS_RELEASE_TAG" == "true" ]]; then
+            python3 - "$VERSION" > "$NOTES_FILE" << 'PYEOF'
+          import sys
+          version = sys.argv[1]
+          lines = open("CHANGELOG.md", encoding="utf-8").read().splitlines()
+          found = False
+          body = []
+          for line in lines:
+              if line.startswith("## ["):
+                  if found:
+                      break
+                  if line.startswith(f"## [{version}]"):
+                      found = True
+                      continue
+              elif found:
+                  body.append(line)
+          print("\n".join(body).strip())
+          PYEOF
+          else
+            PREV_TAG="$(git tag --sort=-creatordate | grep -v "^${TAG}$" | head -1 || true)"
+            {
+              echo "### Changes"
+              if [[ -n "$PREV_TAG" ]]; then
+                git log --pretty=format:'- %s' "${PREV_TAG}..HEAD"
+              else
+                git log -n 10 --pretty=format:'- %s'
+              fi
+            } > "$NOTES_FILE"
+          fi
+
           {
-            echo "### Changes"
-            if [[ -n "$PREV_TAG" ]]; then
-              git log --pretty=format:'- %s' "${PREV_TAG}..HEAD"
-            else
-              git log -n 10 --pretty=format:'- %s'
-            fi
-            echo ""
             echo ""
             echo "---"
             echo "### Downloads"
             echo "- **iOS**: \`${IPA}\` — v${VERSION} (build ${BUILD}, commit \`${GITHUB_SHA::7}\`)"
             echo "- Unsigned sideloadable IPA for **TrollStore**, **AltStore**, **SideStore**, **Sideloadly**, or **Feather**."
-          } > "$NOTES_FILE"
+          } >> "$NOTES_FILE"
 
-          gh release create "$TAG" "$IPA" \
-            --target "${GITHUB_SHA}" \
-            --title "StevePinyin ${TAG}" \
-            --notes-file "$NOTES_FILE" \
-            --latest
+          RELEASE_FLAGS=(--target "${GITHUB_SHA}" --title "StevePinyin ${TAG}" --notes-file "$NOTES_FILE")
+          if [[ "$IS_RELEASE_TAG" == "true" ]]; then
+            RELEASE_FLAGS+=(--latest --verify-tag)
+          else
+            RELEASE_FLAGS+=(--prerelease)
+          fi
+
+          gh release create "$TAG" "$IPA" "${RELEASE_FLAGS[@]}"
 
           {
             echo "### Released StevePinyin ${TAG}"
