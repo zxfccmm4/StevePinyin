@@ -56,9 +56,38 @@ extension ImportAvatarsViewModel {
         }
     }
 
+    func markConfirmedImportPending() {
+        shouldStartConfirmedImport = true
+    }
+
+    func startConfirmedImportIfNeeded() {
+        guard shouldStartConfirmedImport else { return }
+        shouldStartConfirmedImport = false
+
+        activeImportTask?.cancel()
+        activeImportTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await importSelectedAvatars()
+            } catch {
+                showError(error.localizedDescription)
+            }
+            activeImportTask = nil
+        }
+    }
+
     func importSelectedAvatars() async throws {
-        guard matchedContacts.isEmpty == false else { return }
+        guard isLoading == false, matchedContacts.isEmpty == false else { return }
         importConfirmationState = nil
+
+        let status = CNContactStore.authorizationStatus(for: .contacts)
+        if !status.allowsContactDataAccess {
+            let granted = await requestContactAccess()
+            guard granted else {
+                handleImportFlowFailure(message: NSLocalizedString("Permission Denied", comment: ""))
+                return
+            }
+        }
 
         isLoading = true
         downloadProgress = 0
@@ -72,7 +101,6 @@ extension ImportAvatarsViewModel {
             subtitle: NSLocalizedString("Preparing avatars...", comment: ""),
             totalCount: total
         )
-        defer { batchCoordinator.finishTask(id: taskID) }
 
         let importResult = await avatarImportUseCase.importAvatars(
             matches: matchedContacts,
@@ -89,6 +117,8 @@ extension ImportAvatarsViewModel {
                 )
             }
         )
+
+        batchCoordinator.finishTask(id: taskID)
 
         let completionState = flowCompletionUseCase.makeImportCompletionState(
             summaryMessage: summaryUseCase.execute(result: importResult),

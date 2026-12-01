@@ -186,16 +186,7 @@ struct ImportConfirmationSheet: View {
     private func confirmImport() {
         guard isConfirming == false else { return }
         isConfirming = true
-
-        Task {
-            dismiss()
-            try? await Task.sleep(nanoseconds: 200_000_000)
-
-            do {
-                try await viewModel.importSelectedAvatars()
-            } catch {
-                viewModel.showError(error.localizedDescription)
-            }
-        }
+        viewModel.markConfirmedImportPending()
+        dismiss()
     }
 }

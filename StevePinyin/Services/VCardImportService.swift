@@ -24,8 +24,13 @@ enum VCardImportError: LocalizedError {
             return NSLocalizedString("Empty File", comment: "")
         case .noContacts:
             return NSLocalizedString("No Contacts Found", comment: "")
-        case .noWritableContainer:
-            return String(localized: "vcard_error_no_writable_container")
+        case .noWritableContainer(let underlying):
+            let base = String(localized: "vcard_error_no_writable_container")
+            if let underlying {
+                let nsError = underlying as NSError
+                return "\(base)\n(\(nsError.domain) \(nsError.code): \(nsError.localizedDescription))"
+            }
+            return base
         }
     }
 }
@@ -208,7 +213,7 @@ actor VCardImportService {
 
     func importContactsDetailed(from data: Data) async throws -> VCardImportOutcome {
         try await PerformanceMonitor.shared.trackVCardImport(source: "vCard Data (\(data.count) bytes)") {
-            try await performImport(from: data, batchSize: 50, progressHandler: nil)
+            try await performImport(from: data, batchSize: 15, progressHandler: nil)
         }
     }
 
@@ -224,7 +229,7 @@ actor VCardImportService {
         progressHandler: @escaping @MainActor (Int, Int) -> Void
     ) async throws -> VCardImportOutcome {
         try await PerformanceMonitor.shared.trackVCardImport(source: "vCard Batch (\(data.count) bytes)") {
-            try await performImport(from: data, batchSize: 50, progressHandler: progressHandler)
+            try await performImport(from: data, batchSize: 15, progressHandler: progressHandler)
         }
     }
 
@@ -383,13 +388,13 @@ actor VCardImportService {
                 let batchEnd = min(batchStart + batchSize, totalCount)
                 let batch = Array(contacts[batchStart ..< batchEnd])
 
-                try store.addContacts(
+                let savedBatch = try saveBatchBestEffort(
                     batch,
                     toContainerWithIdentifier: destination.containerIdentifier,
                     group: destination.group
                 )
 
-                importedContacts.append(contentsOf: batch)
+                importedContacts.append(contentsOf: savedBatch)
 
                 if let progressHandler, throttler.shouldEmit(force: batchEnd == totalCount) {
                     await progressHandler(batchEnd, totalCount)
@@ -462,6 +467,47 @@ actor VCardImportService {
         }
 
         throw VCardImportError.noWritableContainer(lastRestrictionError)
+    }
+
+    private func saveBatchBestEffort(
+        _ batch: [CNContact],
+        toContainerWithIdentifier containerIdentifier: String?,
+        group: CNGroup?
+    ) throws -> [CNContact] {
+        do {
+            try store.addContacts(
+                batch,
+                toContainerWithIdentifier: containerIdentifier,
+                group: group
+            )
+            return batch
+        } catch {
+            guard batch.count > 1 else {
+                throw error
+            }
+
+            var saved: [CNContact] = []
+            saved.reserveCapacity(batch.count)
+            var lastError: Error = error
+
+            for contact in batch {
+                do {
+                    try store.addContacts(
+                        [contact],
+                        toContainerWithIdentifier: containerIdentifier,
+                        group: group
+                    )
+                    saved.append(contact)
+                } catch {
+                    lastError = error
+                }
+            }
+
+            if saved.isEmpty {
+                throw lastError
+            }
+            return saved
+        }
     }
 
     private func prioritizedContainerIdentifiers() -> [String?] {

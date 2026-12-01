@@ -8,7 +8,8 @@ protocol AvatarImageDataResolving {
 }
 
 final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
-    private static let maxAvatarPixelDimension = 1024
+    private static let maxAvatarPixelDimension = 512
+    private static let maxEncodedAvatarBytes = 300 * 1024
     private let cache = AvatarImageDataCache()
 
     func imageData(for icon: Icon) async throws -> Data {
@@ -77,12 +78,12 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
             )
         }
 
-        if max(pixelWidth, pixelHeight) <= maxAvatarPixelDimension {
+        if max(pixelWidth, pixelHeight) <= maxAvatarPixelDimension && data.count <= maxEncodedAvatarBytes {
             return data
         }
 
         guard let downsampled = AvatarImageDownsampler.downsample(data: data, maxPixelSize: maxAvatarPixelDimension),
-              let encoded = downsampled.jpegData(compressionQuality: 0.88) ?? downsampled.pngData()
+              let encoded = downsampled.jpegData(compressionQuality: 0.85) ?? downsampled.pngData()
         else {
             return data
         }

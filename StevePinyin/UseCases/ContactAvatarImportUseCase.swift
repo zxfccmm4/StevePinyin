@@ -14,9 +14,9 @@ struct AvatarImportResult {
 }
 
 final class ContactAvatarImportUseCase {
-    // Keep image-bearing CNSaveRequest payloads bounded to avoid XPC/memory spikes on large imports.
-    private static let writeBatchSize = 20
-    private static let maxConcurrentDownloads = 6
+    // Keep image-bearing CNSaveRequest payloads small to avoid contactsd XPC failures or jetsam OOM spikes.
+    private static let writeBatchSize = 5
+    private static let maxConcurrentDownloads = 4
 
     private struct PendingImportUpdate {
         let contactName: String

@@ -69,6 +69,37 @@ struct ImportVCardView: View {
             .padding(.bottom, 32)
         }
         .systemCanvasScrollStyle()
+        .disabled(viewModel.isImporting || viewModel.isLoading)
+        .overlay {
+            if viewModel.isImporting || viewModel.isLoading {
+                ZStack {
+                    Color.black.opacity(0.24)
+                        .ignoresSafeArea()
+
+                    VStack(spacing: 14) {
+                        ProgressView()
+                            .controlSize(.large)
+
+                        Text(
+                            viewModel.importPhase.isEmpty
+                                ? NSLocalizedString("Importing contacts...", comment: "")
+                                : viewModel.importPhase
+                        )
+                        .font(.headline)
+
+                        if viewModel.importTotal > 0 {
+                            Text("\(viewModel.importProgress) / \(viewModel.importTotal)")
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 260)
+                    .glassCard(cornerRadius: 24)
+                }
+            }
+        }
         .navigationTitle(NSLocalizedString("Import vCards", comment: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

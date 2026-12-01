@@ -31,7 +31,12 @@ struct ImportAvatarSheetViews: ViewModifier {
                     viewModel.queueImportConfirmation(matches: matches)
                 }
             }
-            .sheet(item: $viewModel.importConfirmationState) { state in
+            .sheet(
+                item: $viewModel.importConfirmationState,
+                onDismiss: {
+                    viewModel.startConfirmedImportIfNeeded()
+                }
+            ) { state in
                 ImportConfirmationSheet(state: state, viewModel: viewModel)
             }
     }

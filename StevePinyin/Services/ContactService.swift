@@ -15,14 +15,14 @@ extension CNAuthorizationStatus {
     }
 }
 
-enum ContactError: Error {
+enum ContactError: LocalizedError {
     case accessDenied
     case fetchFailed(Error)
     case updateFailed(Error)
     case invalidContact
     case unknown(Error)
     
-    var localizedDescription: String {
+    var errorDescription: String? {
         switch self {
         case .accessDenied:
             return NSLocalizedString("Access to contacts was denied", comment: "Error message when access to contacts is denied")

@@ -23,7 +23,7 @@ final class ImportVCardViewModel {
     private let service: VCardImportService
     private let batchCoordinator: BatchTaskCoordinator
     private var activeImportTask: Task<Void, Never>?
-    private let chinaYellowPagesURL = "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/全部.vcf"
+    private let chinaYellowPagesURL = "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/%E5%85%A8%E9%83%A8.vcf"
 
     init(
         service: VCardImportService = VCardImportService(),
@@ -50,6 +50,7 @@ final class ImportVCardViewModel {
     }
 
     func importChinaYellowPages() async {
+        guard !isImporting, !isLoading else { return }
         guard let url = URL(string: chinaYellowPagesURL) else {
             presentAlert(String(localized: "invalid_china_url"))
             return
@@ -65,23 +66,30 @@ final class ImportVCardViewModel {
             subtitle: importPhase,
             totalCount: 0
         )
-        defer {
+
+        func endImportState() {
             isImporting = false
             batchCoordinator.finishTask(id: taskID)
         }
 
-        guard await ensureContactAccess() else { return }
+        guard await ensureContactAccess() else {
+            endImportState()
+            return
+        }
 
         do {
             let data: Data
             do {
                 data = try await service.downloadData(from: url)
             } catch is CancellationError {
+                endImportState()
                 return
             } catch VCardImportError.emptyData {
+                endImportState()
                 presentAlert(String(localized: "no_data_received"), tone: .info)
                 return
             } catch {
+                endImportState()
                 presentAlert(String(format: String(localized: "china_download_failed"), error.localizedDescription))
                 return
             }
@@ -100,18 +108,25 @@ final class ImportVCardViewModel {
                 )
             }
 
+            endImportState()
             showImportSuccess(outcome)
         } catch is CancellationError {
+            endImportState()
             return
         } catch VCardImportError.emptyData {
+            endImportState()
             presentAlert(String(localized: "no_data_received"), tone: .info)
         } catch VCardImportError.noContacts {
+            endImportState()
             presentAlert(localized("No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
+            endImportState()
             presentAlert(localized("Permission Denied"), tone: .permission)
         } catch let error as VCardImportError {
+            endImportState()
             presentAlert(error.localizedDescription, tone: .error)
         } catch {
+            endImportState()
             presentAlert(localizedFormat("Import Failed", error.localizedDescription))
         }
     }

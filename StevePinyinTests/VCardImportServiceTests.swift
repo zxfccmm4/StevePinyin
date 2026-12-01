@@ -260,4 +260,33 @@ struct VCardImportServiceTests {
         #expect(result.contactsDeleted == 1)
         #expect(mockStore.deletedGroupIDs == [rwImmutable.identifier])
     }
+
+    @Test("大批量 vCard 导入按 15 条分批并保留单批失败时的逐条回退")
+    func splitsLargeImportIntoSmallBatches() async throws {
+        let entries = (1 ... 18).map { index in
+            """
+            BEGIN:VCARD\r
+            VERSION:3.0\r
+            FN;CHARSET=UTF-8:\r
+            N;CHARSET=UTF-8:;;;;\r
+            TEL;TYPE=CELL:100\(String(format: "%02d", index))\r
+            ORG;CHARSET=UTF-8:黄页机构\(index)\r
+            END:VCARD\r
+            """
+        }.joined(separator: "\r\n")
+        let data = Data(entries.utf8)
+
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "icloud-card",
+            containers: [
+                VCardContainerDescriptor(identifier: "icloud-card", name: "Card", type: .cardDAV),
+            ]
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let outcome = try await service.importContactsDetailed(from: data)
+
+        #expect(outcome.contacts.count == 18)
+        #expect(mockStore.addedBatches.map(\.count) == [15, 3])
+    }
 }

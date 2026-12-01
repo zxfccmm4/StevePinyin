@@ -32,6 +32,7 @@ final class ImportAvatarsViewModel {
     var error: Error?
     var importConfirmationState: AvatarImportConfirmationState?
     var pendingImportConfirmationMatches: [(CNContact, Icon)]?
+    var shouldStartConfirmedImport = false
     var avatarRecommendationsByContactID: [String: [AvatarRecommendation]] = [:]
 
     private var hasLoadedContacts = false
