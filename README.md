@@ -31,11 +31,11 @@ StevePinyin annotates Chinese contact names and company names with heteronym-awa
 | **Contacts & Pinyin** | Pinyin annotation | Heteronym-aware pinyin for surnames and company names in toned, plain, or initials format |
 | | T9 dialing index | Generates pinyin initials for the Phone app dialer keyboard for instant lookup |
 | | Duplicate detection | Detects, merges, and cleans duplicate contacts by name, phone, email, and pinyin |
-| **Avatars & AI** | Smart avatar import | Uniform, sequential, and manual matching modes with URL avatar packages |
+| **Avatars & AI** | Smart avatar import | Uniform, sequential, and manual matching modes with URL avatar packages, jsDelivr mirror fallback, and on-demand resolution |
 | | Apple Intelligence | On-device visual quality check and semantic avatar recommendations with automatic local fallback |
-| **Import & System** | vCard & yellow pages | Local `.vcf` files, URL subscriptions, writable-container resolution, and one-tap China support numbers |
+| **Import & System** | vCard & yellow pages | Local `.vcf` files, URL subscriptions, writable-container & group fallback, and 195 bundled offline China support numbers |
 | | Siri & Shortcuts | App Intents for pinyin annotation, T9 indexing, duplicate checks, avatar import, and in-app search |
-| **Observability** | Performance diagnostics | End-to-end MetricKit + OSLog signposts with an in-app diagnostics dashboard |
+| **Observability** | Performance diagnostics | MetricKit + OSLog signposts with an in-app diagnostics dashboard |
 
 ## Download & Install
 
@@ -54,7 +54,7 @@ Every push to `ios27-upgrade` automatically builds and publishes an IPA on [**Re
 ### Requirements
 
 - **iOS** 27.0+
-- **Xcode** 27.1
+- **Xcode** 27.1+
 
 ### Build & Test
 
@@ -63,23 +63,23 @@ Open `StevePinyin.xcodeproj` in Xcode and press `⌘R`, or run from the command 
 ```bash
 # Build
 xcodebuild -project StevePinyin.xcodeproj -scheme StevePinyin \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
+  -destination 'platform=iOS Simulator,name=iPhone 17' build
 
-# Test suite (82 tests / 22 suites)
+# Test suite (92 tests / 22 suites)
 xcodebuild test -project StevePinyin.xcodeproj -scheme StevePinyin \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:StevePinyinTests
+  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:StevePinyinTests
 ```
 
-Every non-doc push to `ios27-upgrade`, every `v*` tag, and manual workflow dispatch run [iOS Build & Release](.github/workflows/ios.yml) — executing simulator unit tests, packaging an unsigned IPA with auto-generated release notes via `gh release create`, and supporting optional TestFlight uploads.
+Every non-doc push to `ios27-upgrade`, every `v*` tag, and manual workflow dispatch run [iOS Build & Release](.github/workflows/ios.yml) — executing simulator unit tests, packaging an unsigned IPA with auto-generated or `CHANGELOG.md`-backed release notes via `gh release create`, and supporting optional TestFlight uploads.
 
 ## Tech Highlights
 
-- **SwiftUI + Liquid Glass** — Unified `StudioPalette` adaptive Light/Dark design system built on `glassEffect`, `GlassEffectContainer`, and `.glassProminent`.
+- **SwiftUI + Liquid Glass** — Unified `StudioPalette` adaptive Light/Dark design system built on `glassEffect`, `GlassEffectContainer`, `.glassProminent`, and floating batch-progress accessories.
 - **FoundationModels** — `LanguageModelSession.DynamicProfile` with `@Generable` structured output and localized prompts.
-- **Contacts & vCard Pipeline** — 200-contact `CNSaveRequest` batches, 80 ms progress throttling, per-item failure fallback, plus automatic writable-container resolution and group fallback for vCard imports.
-- **Image Pipeline** — `CGImageSource` downsampling, `NSCache` caching, and single-flight request deduplication.
+- **Contacts & vCard Pipeline** — 200-contact `CNSaveRequest` batches with 80 ms progress throttling for pinyin maintenance; 20-contact chunked fetches, 5-contact image batches, and `Sendable` `TaskGroup` resolution (`ResolvedIconData`) for avatars; plus automatic writable-container/group fallback, 195 bundled offline China yellow pages, and multi-mirror URL fallback.
+- **Image Pipeline** — `CGImageSource` downsampling (max 512 px / 250 KB), memory-warning-aware `NSCache` caching, `GitHubMirrorURLResolver` mirror fallback, and single-flight request deduplication.
 - **What's New** — Versioned release catalog (`WhatsNewCoordinator`) with device-local read tracking and automatic/manual presentation.
-- **Localization** — Full `Localizable.xcstrings` coverage (including App Intents and AI prompts) across Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), English, Japanese, and Korean.
+- **Localization** — `String(localized:)` coverage across `Localizable.xcstrings` (including App Intents and AI prompts) and `InfoPlist.xcstrings` in 7 locales: English, Simplified Chinese, Traditional Chinese (`zh-Hant`, `zh-Hant-TW`, `zh-HK`), Japanese, and Korean.
 - **Dependency** — [ConfettiSwiftUI](https://github.com/simibac/ConfettiSwiftUI) via Swift Package Manager.
 
 <details>
@@ -91,12 +91,14 @@ StevePinyin/
 ├── Extensions/             # Swift & Contacts extensions
 ├── Intents/                # App Intents & Siri Shortcuts
 ├── Models/                 # Domain models & What's New catalog
+├── Resources/              # Bundled offline China yellow pages (195 entries)
 ├── Services/               # Contacts, vCard, Avatar packages, Intelligence, Performance
 ├── Theme/                  # StudioPalette & Liquid Glass design system
 ├── UseCases/               # Business use cases (pinyin, avatar matching/import/deletion)
-├── Utilities/              # Shared helpers
+├── Utilities/              # GitHub mirror resolver, haptic & throttling helpers
 ├── ViewModels/             # Feature view models
 ├── Views/                  # SwiftUI screens & reusable components
+├── InfoPlist.xcstrings     # Localized Info.plist permissions (7 locales)
 └── Localizable.xcstrings   # String catalog (7 locales)
 ```
 
