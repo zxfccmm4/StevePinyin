@@ -121,19 +121,41 @@ actor AvatarPackageService {
                 throw AvatarPackageServiceError.invalidURL
             }
 
-            do {
-                var request = URLRequest(url: url)
-                request.timeoutInterval = 30
-                request.cachePolicy = .reloadIgnoringLocalCacheData
+            let candidateURLs = GitHubMirrorURLResolver.candidateURLs(for: url)
+            var lastNetworkError: Error?
+            var responseData: Data?
 
-                let (data, response) = try await URLSession.shared.data(for: request)
+            for candidateURL in candidateURLs {
+                try Task.checkCancellation()
+                do {
+                    var request = URLRequest(url: candidateURL)
+                    request.timeoutInterval = 15
+                    request.cachePolicy = .reloadIgnoringLocalCacheData
 
-                guard let httpResponse = response as? HTTPURLResponse else {
-                    throw AvatarPackageServiceError.invalidServerResponse
+                    let (data, response) = try await URLSession.shared.data(for: request)
+
+                    guard let httpResponse = response as? HTTPURLResponse else {
+                        lastNetworkError = AvatarPackageServiceError.invalidServerResponse
+                        continue
+                    }
+
+                    guard (200 ... 299).contains(httpResponse.statusCode) else {
+                        lastNetworkError = AvatarPackageServiceError.serverStatusCode(httpResponse.statusCode)
+                        continue
+                    }
+
+                    responseData = data
+                    break
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    lastNetworkError = error
                 }
+            }
 
-                guard (200 ... 299).contains(httpResponse.statusCode) else {
-                    throw AvatarPackageServiceError.serverStatusCode(httpResponse.statusCode)
+            do {
+                guard let data = responseData else {
+                    throw lastNetworkError ?? AvatarPackageServiceError.invalidServerResponse
                 }
 
                 do {

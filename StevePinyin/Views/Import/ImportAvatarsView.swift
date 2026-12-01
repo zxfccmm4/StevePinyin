@@ -77,10 +77,6 @@ struct ImportAvatarsView: View {
                 viewModel: viewModel,
                 isPresented: $showingImportPackageSheet
             )
-            .zoomTransitionDestination(
-                sourceID: "avatarHeroCard",
-                in: currentStep == .selectPackage ? zoomNamespace : nil
-            )
         }
         .sheet(isPresented: $showManualSelectionSheet) {
             ManualSelectionSheet(viewModel: viewModel)
@@ -180,6 +176,7 @@ struct ImportAvatarsView: View {
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         guard runsLiveTasks, phase == .active else { return }
         lastActiveView = "ImportAvatarsView"
+        guard !viewModel.isLoading, !viewModel.isMatching else { return }
         Task {
             try? await viewModel.loadContacts(forceReload: true)
         }

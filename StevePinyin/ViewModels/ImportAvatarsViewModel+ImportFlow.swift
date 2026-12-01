@@ -66,14 +66,23 @@ extension ImportAvatarsViewModel {
 
         activeImportTask?.cancel()
         activeImportTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+            // Allow UIKit sheet dismissal transition to fully settle before showing overlay & progress bar.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self, !Task.isCancelled else { return }
             do {
                 try await importSelectedAvatars()
+            } catch is CancellationError {
+                isLoading = false
             } catch {
                 showError(error.localizedDescription)
             }
             activeImportTask = nil
         }
+    }
+
+    func cancelActiveImport() {
+        activeImportTask?.cancel()
+        activeImportTask = nil
     }
 
     func importSelectedAvatars() async throws {
@@ -89,6 +98,10 @@ extension ImportAvatarsViewModel {
             }
         }
 
+        if matchedContacts.count >= 15 {
+            AvatarThumbnailStore.shared.clearDecodedCache()
+        }
+
         isLoading = true
         downloadProgress = 0
         totalContactsToProcess = matchedContacts.count
@@ -100,7 +113,9 @@ extension ImportAvatarsViewModel {
             title: NSLocalizedString("Import Avatars", comment: ""),
             subtitle: NSLocalizedString("Preparing avatars...", comment: ""),
             totalCount: total
-        )
+        ) { [weak self] in
+            self?.cancelActiveImport()
+        }
 
         let importResult = await avatarImportUseCase.importAvatars(
             matches: matchedContacts,
@@ -140,6 +155,16 @@ extension ImportAvatarsViewModel {
         guard let matches = pendingImportConfirmationMatches else { return }
         pendingImportConfirmationMatches = nil
         prepareImportConfirmation(matches: matches)
+    }
+
+    func presentPendingImportConfirmationAfterDismissal() {
+        guard pendingImportConfirmationMatches != nil else { return }
+        Task { @MainActor [weak self] in
+            // Let the preview sheet dismissal transition finish cleanly before presenting the confirmation sheet.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self, self.showingMatchPreview == false else { return }
+            self.presentPendingImportConfirmationIfNeeded()
+        }
     }
 
     func prepareImportConfirmation(matches: [(CNContact, Icon)]) {

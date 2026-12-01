@@ -10372,23 +10372,18 @@
         }
       }
     },
-    "Failed: %d contacts\n\nFailure reasons:\n%" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "失敗: %d 件の連絡先\n\n失敗理由:\n%@"
-          }
-        }
-      }
-    },
     "Failed: %d contacts\n\nFailure reasons:\n%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Failed: %d contacts\n\nFailure reasons:\n%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失敗: %d 件の連絡先\n\n失敗理由:\n%@"
           }
         },
         "ko" : {

@@ -21,7 +21,7 @@ struct ImportAvatarSheetViews: ViewModifier {
             .sheet(
                 isPresented: $viewModel.showingMatchPreview,
                 onDismiss: {
-                    viewModel.presentPendingImportConfirmationIfNeeded()
+                    viewModel.presentPendingImportConfirmationAfterDismissal()
                 }
             ) {
                 MatchPreviewView(

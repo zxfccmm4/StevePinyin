@@ -91,11 +91,12 @@ actor ContactService: ContactServing {
     }
     
     func updateContact(_ contact: CNMutableContact) async throws {
-        let saveRequest = CNSaveRequest()
-        saveRequest.update(contact)
-        
         do {
-            try store.execute(saveRequest)
+            try autoreleasepool {
+                let saveRequest = CNSaveRequest()
+                saveRequest.update(contact)
+                try store.execute(saveRequest)
+            }
         } catch {
             throw ContactError.updateFailed(error)
         }
@@ -160,11 +161,12 @@ actor ContactService: ContactServing {
     }
 
     func deleteContact(_ contact: CNMutableContact) async throws {
-        let saveRequest = CNSaveRequest()
-        saveRequest.delete(contact)
-
         do {
-            try store.execute(saveRequest)
+            try autoreleasepool {
+                let saveRequest = CNSaveRequest()
+                saveRequest.delete(contact)
+                try store.execute(saveRequest)
+            }
         } catch {
             throw ContactError.updateFailed(error)
         }
@@ -191,14 +193,16 @@ actor ContactService: ContactServing {
         guard contacts.isEmpty == false else { return }
 
         for batch in contacts.chunked(into: Self.writeBatchSize) {
-            let saveRequest = CNSaveRequest()
-
-            for contact in batch {
-                mutation(saveRequest, contact)
-            }
-
             do {
-                try store.execute(saveRequest)
+                try autoreleasepool {
+                    let saveRequest = CNSaveRequest()
+
+                    for contact in batch {
+                        mutation(saveRequest, contact)
+                    }
+
+                    try store.execute(saveRequest)
+                }
             } catch {
                 throw errorTransform(error)
             }

@@ -14,9 +14,12 @@ struct AvatarImportResult {
 }
 
 final class ContactAvatarImportUseCase {
-    // Keep image-bearing CNSaveRequest payloads small to avoid contactsd XPC failures or jetsam OOM spikes.
+    // Keep image-bearing CNSaveRequest payloads and in-memory contact chunks small to avoid
+    // contactsd XPC failures or jetsam OOM spikes on large address books.
     private static let writeBatchSize = 5
+    private static let fetchChunkSize = 20
     private static let maxConcurrentDownloads = 4
+    private static let maxCachedIconBytes = 16 * 1024 * 1024
 
     private struct PendingImportUpdate {
         let contactName: String
@@ -32,9 +35,11 @@ final class ContactAvatarImportUseCase {
     private let imageDataResolver: any AvatarImageDataResolving
     private let delayNanoseconds: UInt64
     private let contactKeys: [CNKeyDescriptor] = [
+        CNContactIdentifierKey as CNKeyDescriptor,
         CNContactGivenNameKey as CNKeyDescriptor,
         CNContactFamilyNameKey as CNKeyDescriptor,
         CNContactImageDataKey as CNKeyDescriptor,
+        CNContactImageDataAvailableKey as CNKeyDescriptor,
         CNContactThumbnailImageDataKey as CNKeyDescriptor,
         CNContactOrganizationNameKey as CNKeyDescriptor,
     ]
@@ -69,14 +74,31 @@ final class ContactAvatarImportUseCase {
         matches: [(CNContact, Icon)],
         progressHandler: @escaping @MainActor (AvatarImportProgress) -> Void
     ) async -> AvatarImportResult {
+        // Deduplicate by contact identifier so a single CNSaveRequest never updates the same contact twice.
+        var seenIdentifiers = Set<String>()
+        let uniqueMatches = matches.filter { contact, _ in
+            seenIdentifiers.insert(contact.stableIdentifier).inserted
+        }
+        guard uniqueMatches.isEmpty == false else {
+            return AvatarImportResult(successCount: 0, failureCount: 0, errors: [])
+        }
 
-        let totalMatches = matches.count
-        let resolvedImageData = await resolveImageData(for: matches.map(\.1))
-        let contactResultsByIdentifier = await resolveContacts(for: matches.map(\.0))
+        let totalMatches = uniqueMatches.count
         var successCount = 0
         var failureCount = 0
         var errors: [String] = []
         var pendingUpdates: [PendingImportUpdate] = []
+        var throttler = ProgressThrottler(interval: .milliseconds(80))
+        var processedIndex = 0
+
+        // Bounded per-run icon cache avoids re-downloading shared icons while capping RAM.
+        let runImageCache = NSCache<NSString, NSData>()
+        runImageCache.totalCostLimit = Self.maxCachedIconBytes
+        var failedIcons: [Icon: Error] = [:]
+
+        func cacheKey(for icon: Icon) -> NSString {
+            "\(icon.url)|\(icon.name)" as NSString
+        }
 
         func flushPendingUpdates() async {
             let outcomes = await executeBestEffortUpdateBatch(&pendingUpdates)
@@ -98,55 +120,85 @@ final class ContactAvatarImportUseCase {
             }
         }
 
-        var throttler = ProgressThrottler(interval: .milliseconds(80))
-
-        for (index, (contact, icon)) in matches.enumerated() {
+        for chunk in uniqueMatches.chunked(into: Self.fetchChunkSize) {
             if Task.isCancelled { break }
-            let contactName = Self.getContactDisplayName(contact)
-            let isLast = (index + 1 == totalMatches)
-            if throttler.shouldEmit(force: isLast) {
-                let progress = AvatarImportProgress(
-                    contactName: contactName,
-                    currentIndex: index + 1,
-                    totalCount: totalMatches,
-                    progress: Double(index + 1) / Double(totalMatches)
-                )
-                await progressHandler(progress)
-            }
-            do {
-                let fullContact = try contactResultsByIdentifier[contact.stableIdentifier]?.get()
-                    ?? {
-                        throw NSError(
-                            domain: "AvatarError",
-                            code: 6,
-                            userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Contact data could not be loaded", comment: "")]
-                        )
-                    }()
 
-                let mutableContact = fullContact.makeMutableCopy()
-                let imageData: Data
-                if let resolvedResult = resolvedImageData[icon] {
-                    imageData = try resolvedResult.get()
-                } else {
-                    imageData = try await imageDataResolver.imageData(for: icon)
+            let chunkIconsToFetch = Array(Set(chunk.map(\.1))).filter { icon in
+                runImageCache.object(forKey: cacheKey(for: icon)) == nil && failedIcons[icon] == nil
+            }
+            if chunkIconsToFetch.isEmpty == false {
+                let resolvedChunkIcons = await resolveImageData(for: chunkIconsToFetch)
+                for (icon, result) in resolvedChunkIcons {
+                    switch result {
+                    case .success(let data):
+                        runImageCache.setObject(data as NSData, forKey: cacheKey(for: icon), cost: max(data.count, 1))
+                    case .failure(let error):
+                        failedIcons[icon] = error
+                    }
+                }
+            }
+
+            let contactResultsByIdentifier = await resolveContacts(for: chunk.map(\.0))
+
+            for (contact, icon) in chunk {
+                if Task.isCancelled { break }
+                processedIndex += 1
+                let contactName = Self.getContactDisplayName(contact)
+                let isLast = (processedIndex == totalMatches)
+                if throttler.shouldEmit(force: isLast) {
+                    let progress = AvatarImportProgress(
+                        contactName: contactName,
+                        currentIndex: processedIndex,
+                        totalCount: totalMatches,
+                        progress: Double(processedIndex) / Double(totalMatches)
+                    )
+                    await progressHandler(progress)
                 }
 
-                guard !imageData.isEmpty else {
+                do {
+                    let fullContact = try contactResultsByIdentifier[contact.stableIdentifier]?.get()
+                        ?? {
+                            throw NSError(
+                                domain: "AvatarError",
+                                code: 6,
+                                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Contact data could not be loaded", comment: "")]
+                            )
+                        }()
+
+                    let imageData: Data
+                    if let cached = runImageCache.object(forKey: cacheKey(for: icon)) as Data? {
+                        imageData = cached
+                    } else if let failedError = failedIcons[icon] {
+                        throw failedError
+                    } else {
+                        let fetched = try await imageDataResolver.imageData(for: icon)
+                        runImageCache.setObject(fetched as NSData, forKey: cacheKey(for: icon), cost: max(fetched.count, 1))
+                        imageData = fetched
+                    }
+
+                    guard !imageData.isEmpty else {
+                        failureCount += 1
+                        errors.append(String(format: NSLocalizedString("Could not get valid image data: %@", comment: ""), contactName))
+                        continue
+                    }
+
+                    let mutableContact: CNMutableContact = autoreleasepool {
+                        let copy = fullContact.makeMutableCopy()
+                        copy.imageData = imageData
+                        return copy
+                    }
+                    pendingUpdates.append(.init(contactName: contactName, contact: mutableContact))
+
+                    if pendingUpdates.count == Self.writeBatchSize {
+                        await flushPendingUpdates()
+                    }
+                } catch {
                     failureCount += 1
-                    errors.append(String(format: NSLocalizedString("Could not get valid image data: %@", comment: ""), contactName))
-                    continue
+                    errors.append(String(format: NSLocalizedString("Failed to process contact %@: %@", comment: ""), contactName, error.localizedDescription))
                 }
-
-                mutableContact.imageData = imageData
-                pendingUpdates.append(.init(contactName: contactName, contact: mutableContact))
-
-                if pendingUpdates.count == Self.writeBatchSize {
-                    await flushPendingUpdates()
-                }
-            } catch {
-                failureCount += 1
-                errors.append(String(format: NSLocalizedString("Failed to process contact %@: %@", comment: ""), contactName, error.localizedDescription))
             }
+
+            await flushPendingUpdates()
         }
 
         await flushPendingUpdates()

@@ -33,7 +33,7 @@ struct ImportVCardView: View {
                             tint: .orange
                         ) {
                             HapticManager.medium()
-                            Task { await viewModel.importChinaYellowPages() }
+                            viewModel.startChinaYellowPagesImport(fromConfirmationDialog: false)
                         }
 
                         GlassActionTile(

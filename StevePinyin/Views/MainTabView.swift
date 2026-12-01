@@ -30,19 +30,21 @@ struct MainTabView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(.blue)
         .overlay(alignment: .bottom) {
-            if let task = batchCoordinator.activeTask {
-                BatchProgressAccessoryBar(
-                    task: task,
-                    canCancel: batchCoordinator.canCancelActiveTask,
-                    onCancel: { batchCoordinator.cancelActiveTask() }
-                )
-                .glassCard(cornerRadius: 22)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 64)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            GlassEffectContainer {
+                if let task = batchCoordinator.activeTask {
+                    BatchProgressAccessoryBar(
+                        task: task,
+                        canCancel: batchCoordinator.canCancelActiveTask,
+                        onCancel: { batchCoordinator.cancelActiveTask() }
+                    )
+                    .glassCard(cornerRadius: 22)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 64)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.snappy(duration: 0.25), value: batchCoordinator.activeTask?.id)
         }
-        .animation(.snappy(duration: 0.25), value: batchCoordinator.activeTask?.id)
         .sheet(
             isPresented: $whatsNewCoordinator.isPresented,
             onDismiss: {

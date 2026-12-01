@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 protocol AvatarImageDataResolving {
     func imageData(for icon: Icon) async throws -> Data
@@ -9,11 +10,20 @@ protocol AvatarImageDataResolving {
 
 final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
     private static let maxAvatarPixelDimension = 512
-    private static let maxEncodedAvatarBytes = 300 * 1024
+    private static let maxEncodedAvatarBytes = 250 * 1024
+    private static let safeDirectContactImageUTIs: Set<String> = [
+        UTType.jpeg.identifier,
+        UTType.png.identifier,
+    ]
     private let cache = AvatarImageDataCache()
+    private let session: URLSession
+
+    init(session: URLSession = AvatarNetworkConfiguration.session) {
+        self.session = session
+    }
 
     func imageData(for icon: Icon) async throws -> Data {
-        if let cachedData = await cache.data(for: icon) {
+        if let cachedData = cache.data(for: icon) {
             return cachedData
         }
 
@@ -26,7 +36,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
                 )
             }
             let data = try await generateSystemIconData(symbolName: symbolName)
-            await cache.store(data, for: icon)
+            cache.store(data, for: icon)
             return data
         }
 
@@ -38,62 +48,106 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
             )
         }
 
-        let (data, response) = try await AvatarNetworkConfiguration.session.data(from: url)
-
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200 ... 299).contains(httpResponse.statusCode) else
-        {
-            throw NSError(
-                domain: "AvatarError",
-                code: 2,
-                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid server response", comment: "")]
-            )
-        }
-
-        let normalizedData = try Self.normalizeAvatarImageData(data)
-        await cache.store(normalizedData, for: icon)
+        let rawData = try await downloadRemoteImageData(from: url)
+        let normalizedData = try Self.normalizeAvatarImageData(rawData)
+        cache.store(normalizedData, for: icon)
         return normalizedData
     }
 
-    private static func normalizeAvatarImageData(_ data: Data) throws -> Data {
-        guard data.isEmpty == false else {
-            throw NSError(
-                domain: "AvatarError",
-                code: 7,
-                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
-            )
+    private func downloadRemoteImageData(from url: URL) async throws -> Data {
+        let candidates = GitHubMirrorURLResolver.candidateURLs(for: url)
+        var lastError: Error?
+
+        for candidate in candidates {
+            try Task.checkCancellation()
+            do {
+                var request = URLRequest(url: candidate)
+                request.timeoutInterval = 15
+                let (data, response) = try await session.data(for: request)
+
+                guard let httpResponse = response as? HTTPURLResponse,
+                      (200 ... 299).contains(httpResponse.statusCode) else {
+                    lastError = NSError(
+                        domain: "AvatarError",
+                        code: 2,
+                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid server response", comment: "")]
+                    )
+                    continue
+                }
+
+                guard data.isEmpty == false else {
+                    lastError = NSError(
+                        domain: "AvatarError",
+                        code: 7,
+                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                    )
+                    continue
+                }
+
+                return data
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastError = error
+            }
         }
 
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let pixelWidth = properties[kCGImagePropertyPixelWidth] as? Int,
-              let pixelHeight = properties[kCGImagePropertyPixelHeight] as? Int,
-              pixelWidth > 0,
-              pixelHeight > 0
-        else {
-            throw NSError(
-                domain: "AvatarError",
-                code: 7,
-                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
-            )
-        }
+        throw lastError ?? NSError(
+            domain: "AvatarError",
+            code: 2,
+            userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid server response", comment: "")]
+        )
+    }
 
-        if max(pixelWidth, pixelHeight) <= maxAvatarPixelDimension && data.count <= maxEncodedAvatarBytes {
-            return data
-        }
+    static func normalizeAvatarImageData(_ data: Data) throws -> Data {
+        try autoreleasepool {
+            guard data.isEmpty == false else {
+                throw NSError(
+                    domain: "AvatarError",
+                    code: 7,
+                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                )
+            }
 
-        guard let downsampled = AvatarImageDownsampler.downsample(data: data, maxPixelSize: maxAvatarPixelDimension),
-              let encoded = downsampled.jpegData(compressionQuality: 0.85) ?? downsampled.pngData()
-        else {
-            return data
-        }
+            guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let pixelWidth = properties[kCGImagePropertyPixelWidth] as? Int,
+                  let pixelHeight = properties[kCGImagePropertyPixelHeight] as? Int,
+                  pixelWidth > 0,
+                  pixelHeight > 0
+            else {
+                throw NSError(
+                    domain: "AvatarError",
+                    code: 7,
+                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                )
+            }
 
-        return encoded
+            let sourceUTI = CGImageSourceGetType(source) as String?
+            let isSafeDirectFormat = sourceUTI.map { safeDirectContactImageUTIs.contains($0) } ?? false
+
+            if isSafeDirectFormat && max(pixelWidth, pixelHeight) <= maxAvatarPixelDimension && data.count <= maxEncodedAvatarBytes {
+                return data
+            }
+
+            guard let downsampled = AvatarImageDownsampler.downsample(data: data, maxPixelSize: maxAvatarPixelDimension),
+                  let encoded = downsampled.jpegData(compressionQuality: 0.82) ?? downsampled.pngData(),
+                  encoded.isEmpty == false
+            else {
+                throw NSError(
+                    domain: "AvatarError",
+                    code: 7,
+                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                )
+            }
+
+            return encoded
+        }
     }
 
     private func generateSystemIconData(symbolName: String) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.main.async {
+        try await MainActor.run {
+            try autoreleasepool {
                 let image = Image(systemName: symbolName)
                     .font(.system(size: 100, weight: .medium))
                     .foregroundColor(.black)
@@ -101,40 +155,59 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving {
                 let renderer = ImageRenderer(content: image)
                 renderer.scale = 3.0
 
-                if let uiImage = renderer.uiImage {
-                    if let data = uiImage.pngData() {
-                        continuation.resume(returning: data)
-                    } else {
-                        continuation.resume(
-                            throwing: NSError(
-                                domain: "AvatarError",
-                                code: 4,
-                                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not convert system icon to PNG data", comment: "")]
-                            )
-                        )
-                    }
-                } else {
-                    continuation.resume(
-                        throwing: NSError(
-                            domain: "AvatarError",
-                            code: 3,
-                            userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not create system icon", comment: "")]
-                        )
+                guard let uiImage = renderer.uiImage else {
+                    throw NSError(
+                        domain: "AvatarError",
+                        code: 3,
+                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not create system icon", comment: "")]
                     )
                 }
+
+                guard let data = uiImage.pngData(), !data.isEmpty else {
+                    throw NSError(
+                        domain: "AvatarError",
+                        code: 4,
+                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not convert system icon to PNG data", comment: "")]
+                    )
+                }
+
+                return data
             }
         }
     }
 }
 
-private actor AvatarImageDataCache {
-    private var storage: [Icon: Data] = [:]
+private final class AvatarImageDataCache: @unchecked Sendable {
+    private let cache = NSCache<NSString, NSData>()
+    private var memoryWarningObserver: NSObjectProtocol?
+
+    init() {
+        cache.countLimit = 120
+        cache.totalCostLimit = 20 * 1024 * 1024
+        memoryWarningObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.cache.removeAllObjects()
+        }
+    }
+
+    deinit {
+        if let observer = memoryWarningObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
 
     func data(for icon: Icon) -> Data? {
-        storage[icon]
+        cache.object(forKey: cacheKey(for: icon)) as Data?
     }
 
     func store(_ data: Data, for icon: Icon) {
-        storage[icon] = data
+        cache.setObject(data as NSData, forKey: cacheKey(for: icon), cost: max(data.count, 1))
+    }
+
+    private func cacheKey(for icon: Icon) -> NSString {
+        "\(icon.url)|\(icon.name)" as NSString
     }
 }

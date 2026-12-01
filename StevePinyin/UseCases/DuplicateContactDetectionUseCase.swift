@@ -346,9 +346,12 @@ struct DuplicateContactDetectionUseCase {
     }
 
     private func contactOrderLookup(from contacts: [ContactResult]) -> [String: Int] {
-        Dictionary(uniqueKeysWithValues: contacts.enumerated().map { index, contact in
-            (contact.contactIdentifier, index)
-        })
+        Dictionary(
+            contacts.enumerated().map { index, contact in
+                (contact.contactIdentifier, index)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     private func shouldReportProgress(for index: Int, total: Int) -> Bool {

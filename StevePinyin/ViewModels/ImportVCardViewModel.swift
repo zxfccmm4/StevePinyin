@@ -22,8 +22,11 @@ final class ImportVCardViewModel {
 
     private let service: VCardImportService
     private let batchCoordinator: BatchTaskCoordinator
+    private let bundledYellowPagesProvider: () -> Data?
+    private let chinaYellowPagesURLs: [String]
     private var activeImportTask: Task<Void, Never>?
-    private let chinaYellowPagesURLs = [
+
+    nonisolated static let defaultChinaYellowPagesURLs = [
         "https://cdn.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/%E5%85%A8%E9%83%A8.vcf",
         "https://fastly.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/%E5%85%A8%E9%83%A8.vcf",
         "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/%E5%85%A8%E9%83%A8.vcf",
@@ -31,10 +34,31 @@ final class ImportVCardViewModel {
 
     init(
         service: VCardImportService = VCardImportService(),
-        batchCoordinator: BatchTaskCoordinator? = nil
+        batchCoordinator: BatchTaskCoordinator? = nil,
+        chinaYellowPagesURLs: [String] = ImportVCardViewModel.defaultChinaYellowPagesURLs,
+        bundledYellowPagesProvider: @escaping () -> Data? = {
+            VCardImportService.bundledChinaYellowPagesData()
+        }
     ) {
         self.service = service
         self.batchCoordinator = batchCoordinator ?? .shared
+        self.chinaYellowPagesURLs = chinaYellowPagesURLs
+        self.bundledYellowPagesProvider = bundledYellowPagesProvider
+    }
+
+    func cancelActiveImport() {
+        activeImportTask?.cancel()
+        activeImportTask = nil
+    }
+
+    func startChinaYellowPagesImport(fromConfirmationDialog: Bool = false) {
+        guard !isImporting, !isLoading else { return }
+        activeImportTask?.cancel()
+        activeImportTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await importChinaYellowPages(delayBeforeAlertForDialogDismissal: fromConfirmationDialog)
+            activeImportTask = nil
+        }
     }
 
     func presentFilePicker() {
@@ -53,13 +77,10 @@ final class ImportVCardViewModel {
         showChinaYellowPagesConfirmation = true
     }
 
-    func importChinaYellowPages() async {
+    func importChinaYellowPages(delayBeforeAlertForDialogDismissal: Bool = false) async {
         guard !isImporting, !isLoading else { return }
+        let startedAt = ContinuousClock.now
         let urls = chinaYellowPagesURLs.compactMap(URL.init(string:))
-        guard !urls.isEmpty else {
-            presentAlert(String(localized: "invalid_china_url"))
-            return
-        }
 
         isImporting = true
         importProgress = 0
@@ -70,35 +91,66 @@ final class ImportVCardViewModel {
             title: NSLocalizedString("China Yellow Pages", comment: ""),
             subtitle: importPhase,
             totalCount: 0
-        )
+        ) { [weak self] in
+            self?.cancelActiveImport()
+        }
 
         func endImportState() {
             isImporting = false
+            importPhase = ""
             batchCoordinator.finishTask(id: taskID)
         }
 
-        guard await ensureContactAccess() else {
+        func presentAlertSafely(_ message: String, tone: ModernAlertTone = .error) async {
+            if delayBeforeAlertForDialogDismissal {
+                let elapsed = startedAt.duration(to: ContinuousClock.now)
+                let minimumDialogSettle: Duration = .milliseconds(400)
+                if elapsed < minimumDialogSettle {
+                    try? await Task.sleep(for: minimumDialogSettle - elapsed)
+                }
+            }
+            presentAlert(message, tone: tone)
+        }
+
+        guard await ensureContactAccess(delayBeforeAlert: delayBeforeAlertForDialogDismissal, startedAt: startedAt) else {
             endImportState()
             return
         }
 
         do {
             let data: Data
-            do {
-                data = try await service.downloadData(from: urls)
-            } catch is CancellationError {
-                endImportState()
-                return
-            } catch VCardImportError.emptyData {
-                endImportState()
-                presentAlert(String(localized: "no_data_received"), tone: .info)
-                return
-            } catch {
-                endImportState()
-                presentAlert(String(format: String(localized: "china_download_failed"), error.localizedDescription))
-                return
+            if urls.isEmpty {
+                if let bundledData = bundledYellowPagesProvider(), !bundledData.isEmpty {
+                    data = bundledData
+                } else {
+                    endImportState()
+                    await presentAlertSafely(String(localized: "invalid_china_url"))
+                    return
+                }
+            } else {
+                do {
+                    data = try await service.downloadData(from: urls, timeoutPerAttempt: 6)
+                } catch is CancellationError {
+                    endImportState()
+                    return
+                } catch {
+                    if let bundledData = bundledYellowPagesProvider(), !bundledData.isEmpty {
+                        data = bundledData
+                    } else if case VCardImportError.emptyData = error {
+                        endImportState()
+                        await presentAlertSafely(String(localized: "no_data_received"), tone: .info)
+                        return
+                    } else {
+                        endImportState()
+                        await presentAlertSafely(
+                            String(format: String(localized: "china_download_failed"), error.localizedDescription)
+                        )
+                        return
+                    }
+                }
             }
 
+            try Task.checkCancellation()
             importPhase = NSLocalizedString("Importing contacts...", comment: "")
             batchCoordinator.updateTask(id: taskID, processedCount: 0, totalCount: 0, subtitle: importPhase)
 
@@ -114,25 +166,32 @@ final class ImportVCardViewModel {
             }
 
             endImportState()
+            if delayBeforeAlertForDialogDismissal {
+                let elapsed = startedAt.duration(to: ContinuousClock.now)
+                let minimumDialogSettle: Duration = .milliseconds(400)
+                if elapsed < minimumDialogSettle {
+                    try? await Task.sleep(for: minimumDialogSettle - elapsed)
+                }
+            }
             showImportSuccess(outcome)
         } catch is CancellationError {
             endImportState()
             return
         } catch VCardImportError.emptyData {
             endImportState()
-            presentAlert(String(localized: "no_data_received"), tone: .info)
+            await presentAlertSafely(String(localized: "no_data_received"), tone: .info)
         } catch VCardImportError.noContacts {
             endImportState()
-            presentAlert(localized("No Contacts Found"), tone: .info)
+            await presentAlertSafely(localized("No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
             endImportState()
-            presentAlert(localized("Permission Denied"), tone: .permission)
+            await presentAlertSafely(localized("Permission Denied"), tone: .permission)
         } catch let error as VCardImportError {
             endImportState()
-            presentAlert(error.localizedDescription, tone: .error)
+            await presentAlertSafely(error.localizedDescription, tone: .error)
         } catch {
             endImportState()
-            presentAlert(localizedFormat("Import Failed", error.localizedDescription))
+            await presentAlertSafely(localizedFormat("Import Failed", error.localizedDescription))
         }
     }
 
@@ -215,7 +274,8 @@ final class ImportVCardViewModel {
         do {
             let data: Data
             do {
-                data = try await service.downloadData(from: url)
+                let candidateURLs = GitHubMirrorURLResolver.candidateURLs(for: url)
+                data = try await service.downloadData(from: candidateURLs, timeoutPerAttempt: 15)
             } catch VCardImportError.emptyData {
                 presentAlert(emptyDataMessage, tone: .info)
                 return
@@ -239,8 +299,22 @@ final class ImportVCardViewModel {
         }
     }
 
-    private func ensureContactAccess() async -> Bool {
-        let status = CNContactStore.authorizationStatus(for: .contacts)
+    private func ensureContactAccess(
+        delayBeforeAlert: Bool = false,
+        startedAt: ContinuousClock.Instant? = nil
+    ) async -> Bool {
+        func showAccessAlert(_ message: String, tone: ModernAlertTone) async {
+            if delayBeforeAlert, let startedAt {
+                let elapsed = startedAt.duration(to: ContinuousClock.now)
+                let minimumDialogSettle: Duration = .milliseconds(400)
+                if elapsed < minimumDialogSettle {
+                    try? await Task.sleep(for: minimumDialogSettle - elapsed)
+                }
+            }
+            presentAlert(message, tone: tone)
+        }
+
+        let status = await service.authorizationStatus()
 
         switch status {
         case .authorized, .limited:
@@ -249,18 +323,18 @@ final class ImportVCardViewModel {
             do {
                 let granted = try await service.requestAccess()
                 if !granted {
-                    presentAlert(localized("Permission Denied"), tone: .permission)
+                    await showAccessAlert(localized("Permission Denied"), tone: .permission)
                 }
                 return granted
             } catch {
-                presentAlert(localizedFormat("Access Error", error.localizedDescription), tone: .error)
+                await showAccessAlert(localizedFormat("Access Error", error.localizedDescription), tone: .error)
                 return false
             }
         case .denied, .restricted:
-            presentAlert(localized("Permission Denied"), tone: .permission)
+            await showAccessAlert(localized("Permission Denied"), tone: .permission)
             return false
         @unknown default:
-            presentAlert(localized("Permission Denied"), tone: .permission)
+            await showAccessAlert(localized("Permission Denied"), tone: .permission)
             return false
         }
     }

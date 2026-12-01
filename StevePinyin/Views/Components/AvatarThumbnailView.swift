@@ -67,7 +67,7 @@ final class AvatarThumbnailStore {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor [weak self] in
                 self?.clearDecodedCache()
             }
         }
@@ -100,17 +100,27 @@ final class AvatarThumbnailStore {
 
         let task = Task<UIImage?, Never> {
             guard let url = URL(string: urlString) else { return nil }
-            do {
-                let (data, response) = try await AvatarNetworkConfiguration.session.data(from: url)
-                if let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) == false {
-                    return nil
+            let candidates = GitHubMirrorURLResolver.candidateURLs(for: url)
+            for candidate in candidates {
+                guard !Task.isCancelled else { return nil }
+                do {
+                    let (data, response) = try await AvatarNetworkConfiguration.session.data(from: candidate)
+                    if let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) == false {
+                        continue
+                    }
+                    let decoded = await Task.detached(priority: .utility) {
+                        autoreleasepool {
+                            AvatarImageDownsampler.downsample(data: data, maxPixelSize: bucketedPixelSize)
+                        }
+                    }.value
+                    if let decoded {
+                        return decoded
+                    }
+                } catch {
+                    continue
                 }
-                return await Task.detached(priority: .utility) {
-                    AvatarImageDownsampler.downsample(data: data, maxPixelSize: bucketedPixelSize)
-                }.value
-            } catch {
-                return nil
             }
+            return nil
         }
 
         inFlightTasks[key] = task
@@ -150,7 +160,9 @@ final class AvatarThumbnailStore {
 
         let task = Task<UIImage?, Never> {
             await Task.detached(priority: .utility) {
-                AvatarImageDownsampler.downsample(data: preferredData, maxPixelSize: bucketedPixelSize)
+                autoreleasepool {
+                    AvatarImageDownsampler.downsample(data: preferredData, maxPixelSize: bucketedPixelSize)
+                }
             }.value
         }
 

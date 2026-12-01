@@ -43,10 +43,10 @@ struct PerformanceThreshold {
 final class PerformanceMonitor {
     static let shared = PerformanceMonitor()
     nonisolated private static let syncLogger = Logger(subsystem: "com.stevezhou.StevePinyin", category: "Performance")
-    nonisolated private static let syncSignpostLog = OSLog(subsystem: "com.stevezhou.StevePinyin", category: "Signpost")
+    nonisolated private static let syncSignpostLog = MXMetricManager.makeLogHandle(category: "Signpost")
 
     private let logger = Logger(subsystem: "com.stevezhou.StevePinyin", category: "Performance")
-    private let signpostLog = OSLog(subsystem: "com.stevezhou.StevePinyin", category: "Signpost")
+    private let signpostLog = MXMetricManager.makeLogHandle(category: "Signpost")
     private let metricManager = MetricManager()
 
     private var metricTask: Task<Void, Never>?

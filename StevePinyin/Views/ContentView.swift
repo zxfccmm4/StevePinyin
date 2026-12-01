@@ -41,6 +41,37 @@ struct ContentView: View {
                 .padding(.bottom, 32)
             }
             .systemCanvasScrollStyle()
+            .disabled(vCardViewModel.isImporting || vCardViewModel.isLoading)
+            .overlay {
+                if vCardViewModel.isImporting || vCardViewModel.isLoading {
+                    ZStack {
+                        Color.black.opacity(0.24)
+                            .ignoresSafeArea()
+
+                        VStack(spacing: 14) {
+                            ProgressView()
+                                .controlSize(.large)
+
+                            Text(
+                                vCardViewModel.importPhase.isEmpty
+                                    ? NSLocalizedString("Importing contacts...", comment: "")
+                                    : vCardViewModel.importPhase
+                            )
+                            .font(.headline)
+
+                            if vCardViewModel.importTotal > 0 {
+                                Text("\(vCardViewModel.importProgress) / \(vCardViewModel.importTotal)")
+                                    .font(.caption.weight(.semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(24)
+                        .frame(maxWidth: 260)
+                        .glassCard(cornerRadius: 24)
+                    }
+                }
+            }
             .navigationTitle(String(localized: "Contacts Pinyin"))
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: ContactsRoute.self) { route in
@@ -82,7 +113,7 @@ struct ContentView: View {
             titleVisibility: .visible
         ) {
             Button(NSLocalizedString("Import", comment: "")) {
-                Task { await vCardViewModel.importChinaYellowPages() }
+                vCardViewModel.startChinaYellowPagesImport(fromConfirmationDialog: true)
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {

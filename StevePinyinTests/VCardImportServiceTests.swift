@@ -12,6 +12,7 @@ private final class MockVCardContactStore: VCardContactStoring, @unchecked Senda
     var readOnlyGroupContainerIDs: Set<String>
     var readOnlyContactContainerIDs: Set<String>
     var readOnlyDeleteGroupIDs: Set<String>
+    var customGroupCreationError: Error?
 
     private(set) var addedBatches: [(containerID: String?, groupName: String?, count: Int)] = []
     private(set) var createdGroups: [(containerID: String?, name: String)] = []
@@ -64,6 +65,9 @@ private final class MockVCardContactStore: VCardContactStoring, @unchecked Senda
     }
 
     func createGroup(named name: String, inContainerWithIdentifier containerIdentifier: String?) throws -> CNGroup {
+        if let customGroupCreationError {
+            throw customGroupCreationError
+        }
         let effectiveID = containerIdentifier ?? defaultContainerID
         if readOnlyGroupContainerIDs.contains(effectiveID) || (containerIdentifier == nil && readOnlyGroupContainerIDs.contains("__nil__")) {
             throw readOnlyError()
@@ -358,5 +362,89 @@ struct VCardImportServiceTests {
 
         #expect(downloaded == expectedData)
         #expect(requestedHosts == ["primary.example.com", "mirror.example.com"])
+    }
+
+    @Test("应用包内嵌中国黄页 vCard 资产可完整解析")
+    func bundledChinaYellowPagesAssetIsValidAndParseable() throws {
+        let data = try #require(VCardImportService.bundledChinaYellowPagesData())
+        let contacts = try CNContactVCardSerialization.contacts(with: data)
+        #expect(contacts.count >= 190)
+    }
+
+    @Test("所有远端镜像均 TLS 失败时，中国黄页自动回退至内置离线数据并成功导入")
+    @MainActor
+    func chinaYellowPagesFallsBackToBundledDataWhenAllRemoteMirrorsFail() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubVCardURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+
+        StubVCardURLProtocol.requestHandler = { _ in
+            throw URLError(.secureConnectionFailed)
+        }
+        defer { StubVCardURLProtocol.requestHandler = nil }
+
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "icloud-card",
+            containers: [
+                VCardContainerDescriptor(identifier: "icloud-card", name: "Card", type: .cardDAV),
+            ]
+        )
+        let service = VCardImportService(store: mockStore, session: session)
+        let coordinator = BatchTaskCoordinator()
+        let viewModel = ImportVCardViewModel(
+            service: service,
+            batchCoordinator: coordinator,
+            chinaYellowPagesURLs: [
+                "https://blocked-mirror-1.example.com/all.vcf",
+                "https://blocked-mirror-2.example.com/all.vcf",
+            ],
+            bundledYellowPagesProvider: { Self.sampleVCardData }
+        )
+
+        await viewModel.importChinaYellowPages()
+
+        #expect(viewModel.isImporting == false)
+        #expect(viewModel.importedContacts.count == 2)
+        #expect(viewModel.alertTone == .success)
+        #expect(viewModel.showAlert == true)
+        #expect(mockStore.addedBatches.count == 1)
+    }
+
+    @Test("创建分组遇到非 207 权限错误（如受限访问 CNError 100）时仍能回退为无分组导入")
+    func fallsBackToUngroupedImportWhenGroupCreationThrowsAuthorizationDenied() async throws {
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "icloud-card",
+            containers: [
+                VCardContainerDescriptor(identifier: "icloud-card", name: "Card", type: .cardDAV),
+            ]
+        )
+        mockStore.customGroupCreationError = NSError(
+            domain: CNErrorDomain,
+            code: CNError.Code.authorizationDenied.rawValue,
+            userInfo: [NSLocalizedDescriptionKey: "Group creation denied under limited access"]
+        )
+
+        let service = VCardImportService(store: mockStore)
+        let outcome = try await service.importContactsDetailed(from: Self.sampleVCardData)
+
+        #expect(outcome.contacts.count == 2)
+        #expect(outcome.importedToGroup == false)
+        #expect(mockStore.addedBatches.first?.groupName == nil)
+    }
+
+    @Test("GitHubMirrorURLResolver 为 GitHub raw 链接生成 jsDelivr 镜像候选且不篡改其他域名")
+    func gitHubMirrorResolverGeneratesFallbackMirrors() throws {
+        let rawURL = try #require(
+            URL(string: "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/icon/lanqiu.png")
+        )
+        let candidates = GitHubMirrorURLResolver.candidateURLs(for: rawURL)
+        #expect(candidates.map(\.absoluteString) == [
+            "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/icon/lanqiu.png",
+            "https://cdn.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/icon/lanqiu.png",
+            "https://fastly.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/icon/lanqiu.png",
+        ])
+
+        let customURL = try #require(URL(string: "https://example.com/custom/pack.json"))
+        #expect(GitHubMirrorURLResolver.candidateURLs(for: customURL) == [customURL])
     }
 }

@@ -43,6 +43,11 @@ struct MatchPreviewView: View {
         }
     }
 
+    private var uniqueAvailableIcons: [Icon] {
+        var seen = Set<String>()
+        return availableIcons.filter { seen.insert($0.id).inserted }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -69,21 +74,17 @@ struct MatchPreviewView: View {
                         MatchPreviewRow(
                             contact: pair.contact,
                             selectedIcon: pair.icon,
-                            availableIcons: availableIcons,
+                            availableIcons: uniqueAvailableIcons,
                             rank: rank(for: pair.id)
                         ) { newIcon in
                             updateIcon(newIcon, for: pair.id)
                         }
                     }
-                    .reorderable()
                     .onMove(perform: isFiltering ? nil : moveMatches)
                 }
             }
             .listStyle(.insetGrouped)
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .reorderContainer(for: MatchPreviewPair.self, isEnabled: !isFiltering) { difference in
-                applyReorder(difference)
-            }
             .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
             .searchToolbarBehavior(.minimize)
             .overlay {
@@ -113,8 +114,8 @@ struct MatchPreviewView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(NSLocalizedString("Confirm", comment: "")) {
                         let confirmed = matchedPairs.map { ($0.contact, $0.icon) }
-                        dismiss()
                         onConfirm(confirmed)
+                        dismiss()
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(matchedPairs.isEmpty)
@@ -136,24 +137,6 @@ struct MatchPreviewView: View {
 
     private func moveMatches(from source: IndexSet, to destination: Int) {
         matchedPairs.move(fromOffsets: source, toOffset: destination)
-    }
-
-    private func applyReorder(_ difference: ReorderDifference<String, ReorderableSingleCollectionIdentifier>) {
-        let movingIDs = Set(difference.sources)
-        let movingItems = matchedPairs.filter { movingIDs.contains($0.id) }
-        guard !movingItems.isEmpty else { return }
-
-        var remaining = matchedPairs.filter { !movingIDs.contains($0.id) }
-        switch difference.destination.position {
-        case .before(let targetID):
-            let insertIndex = remaining.firstIndex(where: { $0.id == targetID }) ?? remaining.endIndex
-            remaining.insert(contentsOf: movingItems, at: insertIndex)
-        case .end:
-            remaining.append(contentsOf: movingItems)
-        @unknown default:
-            remaining.append(contentsOf: movingItems)
-        }
-        matchedPairs = remaining
     }
 }
 

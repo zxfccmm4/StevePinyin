@@ -97,26 +97,32 @@ final class SystemVCardContactStore: VCardContactStoring, @unchecked Sendable {
     }
 
     func createGroup(named name: String, inContainerWithIdentifier containerIdentifier: String?) throws -> CNGroup {
-        let newGroup = CNMutableGroup()
-        newGroup.name = name
-        let createRequest = CNSaveRequest()
-        createRequest.add(newGroup, toContainerWithIdentifier: containerIdentifier)
-        try store.execute(createRequest)
+        try autoreleasepool {
+            let newGroup = CNMutableGroup()
+            newGroup.name = name
+            let createRequest = CNSaveRequest()
+            createRequest.add(newGroup, toContainerWithIdentifier: containerIdentifier)
+            try store.execute(createRequest)
 
-        if let containerIdentifier,
-           let created = try groups(inContainerWithIdentifier: containerIdentifier).first(where: { $0.name == name })
-        {
-            return created
+            if let containerIdentifier,
+               let created = try groups(inContainerWithIdentifier: containerIdentifier).first(where: {
+                   $0.identifier == newGroup.identifier || $0.name == name
+               })
+            {
+                return created
+            }
+
+            let fallbackDefaultID = defaultContainerIdentifier()
+            if fallbackDefaultID.isEmpty == false,
+               let created = try? groups(inContainerWithIdentifier: fallbackDefaultID).first(where: {
+                   $0.identifier == newGroup.identifier || $0.name == name
+               })
+            {
+                return created
+            }
+
+            return newGroup.copy() as? CNGroup ?? newGroup
         }
-
-        let fallbackDefaultID = defaultContainerIdentifier()
-        if fallbackDefaultID.isEmpty == false,
-           let created = try? groups(inContainerWithIdentifier: fallbackDefaultID).first(where: { $0.name == name })
-        {
-            return created
-        }
-
-        return newGroup
     }
 
     func addContacts(
@@ -126,15 +132,17 @@ final class SystemVCardContactStore: VCardContactStoring, @unchecked Sendable {
     ) throws {
         guard contacts.isEmpty == false else { return }
 
-        let saveRequest = CNSaveRequest()
-        for contact in contacts {
-            let mutableContact = contact.makeMutableCopy()
-            saveRequest.add(mutableContact, toContainerWithIdentifier: containerIdentifier)
-            if let group {
-                saveRequest.addMember(mutableContact, to: group)
+        try autoreleasepool {
+            let saveRequest = CNSaveRequest()
+            for contact in contacts {
+                let mutableContact = contact.makeMutableCopy()
+                saveRequest.add(mutableContact, toContainerWithIdentifier: containerIdentifier)
+                if let group {
+                    saveRequest.addMember(mutableContact, to: group)
+                }
             }
+            try store.execute(saveRequest)
         }
-        try store.execute(saveRequest)
     }
 
     func enumerateContacts(
@@ -156,14 +164,16 @@ final class SystemVCardContactStore: VCardContactStoring, @unchecked Sendable {
     }
 
     func deleteContacts(_ contacts: [CNContact], andGroup group: CNGroup?) throws {
-        let saveRequest = CNSaveRequest()
-        for contact in contacts {
-            saveRequest.delete(contact.makeMutableCopy())
+        try autoreleasepool {
+            let saveRequest = CNSaveRequest()
+            for contact in contacts {
+                saveRequest.delete(contact.makeMutableCopy())
+            }
+            if let group {
+                saveRequest.delete(group.makeMutableCopy())
+            }
+            try store.execute(saveRequest)
         }
-        if let group {
-            saveRequest.delete(group.makeMutableCopy())
-        }
-        try store.execute(saveRequest)
     }
 }
 
@@ -186,19 +196,24 @@ actor VCardImportService {
         self.session = session
     }
 
+    func authorizationStatus() -> CNAuthorizationStatus {
+        store.authorizationStatus()
+    }
+
     func requestAccess() async throws -> Bool {
         try await store.requestAccess()
     }
 
-    func downloadData(from urls: [URL]) async throws -> Data {
+    func downloadData(from urls: [URL], timeoutPerAttempt: TimeInterval = 8) async throws -> Data {
         guard let firstURL = urls.first else {
             throw URLError(.badURL)
         }
 
         var lastError: Error?
         for url in urls {
+            try Task.checkCancellation()
             do {
-                return try await downloadData(from: url)
+                return try await downloadData(from: url, timeoutInterval: timeoutPerAttempt)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -209,9 +224,9 @@ actor VCardImportService {
         throw lastError ?? URLError(.cannotLoadFromNetwork, userInfo: [NSURLErrorFailingURLErrorKey: firstURL])
     }
 
-    func downloadData(from url: URL) async throws -> Data {
+    func downloadData(from url: URL, timeoutInterval: TimeInterval = 30) async throws -> Data {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 30
+        request.timeoutInterval = timeoutInterval
         request.cachePolicy = .reloadIgnoringLocalCacheData
 
         let (data, response) = try await session.data(for: request)
@@ -228,6 +243,17 @@ actor VCardImportService {
             throw VCardImportError.emptyData
         }
 
+        return data
+    }
+
+    static func bundledChinaYellowPagesData(bundle: Bundle = .main) -> Data? {
+        let candidateURL = bundle.url(forResource: "ChinaYellowPages", withExtension: "vcf")
+            ?? bundle.url(forResource: "ChinaYellowPages", withExtension: "vcf", subdirectory: "Resources")
+        guard let url = candidateURL,
+              let data = try? Data(contentsOf: url),
+              data.isEmpty == false else {
+            return nil
+        }
         return data
     }
 
@@ -381,7 +407,9 @@ actor VCardImportService {
 
         try ensureAuthorized()
 
-        let contacts = try CNContactVCardSerialization.contacts(with: data)
+        let contacts: [CNContact] = try autoreleasepool {
+            try CNContactVCardSerialization.contacts(with: data)
+        }
         guard !contacts.isEmpty else {
             throw VCardImportError.noContacts
         }
@@ -396,15 +424,17 @@ actor VCardImportService {
         }
 
         try Task.checkCancellation()
-        let destination = try saveFirstBatchResolvingWritableDestination(firstBatch)
+        let (destination, savedFirstBatch) = try saveFirstBatchResolvingWritableDestination(firstBatch)
 
         var importedContacts: [CNContact] = []
         importedContacts.reserveCapacity(totalCount)
-        importedContacts.append(contentsOf: firstBatch)
+        importedContacts.append(contentsOf: savedFirstBatch)
 
         if let progressHandler, throttler.shouldEmit(force: firstBatchEnd == totalCount) {
             await progressHandler(firstBatchEnd, totalCount)
         }
+
+        var activeGroup = destination.group
 
         if firstBatchEnd < totalCount {
             for batchStart in stride(from: firstBatchEnd, to: totalCount, by: batchSize) {
@@ -412,13 +442,26 @@ actor VCardImportService {
                 let batchEnd = min(batchStart + batchSize, totalCount)
                 let batch = Array(contacts[batchStart ..< batchEnd])
 
-                let savedBatch = try saveBatchBestEffort(
-                    batch,
-                    toContainerWithIdentifier: destination.containerIdentifier,
-                    group: destination.group
-                )
-
-                importedContacts.append(contentsOf: savedBatch)
+                do {
+                    let savedBatch = try saveBatchBestEffort(
+                        batch,
+                        toContainerWithIdentifier: destination.containerIdentifier,
+                        group: activeGroup
+                    )
+                    importedContacts.append(contentsOf: savedBatch)
+                } catch {
+                    if activeGroup != nil {
+                        activeGroup = nil
+                        let savedBatch = try saveBatchBestEffort(
+                            batch,
+                            toContainerWithIdentifier: destination.containerIdentifier,
+                            group: nil
+                        )
+                        importedContacts.append(contentsOf: savedBatch)
+                    } else {
+                        throw error
+                    }
+                }
 
                 if let progressHandler, throttler.shouldEmit(force: batchEnd == totalCount) {
                     await progressHandler(batchEnd, totalCount)
@@ -428,16 +471,21 @@ actor VCardImportService {
 
         return VCardImportOutcome(
             contacts: importedContacts,
-            importedToGroup: destination.group != nil,
+            importedToGroup: destination.group != nil && activeGroup != nil,
             targetContainerIdentifier: destination.containerIdentifier
         )
     }
 
-    /// Resolves a writable container (preferring one that supports the vCard group) and commits the first batch atomically.
-    /// This handles default containers that are read-only (CNError 207) or do not support CNGroup creation (e.g. Exchange / Gmail CardDAV).
-    private func saveFirstBatchResolvingWritableDestination(_ firstBatch: [CNContact]) throws -> ResolvedDestination {
+    /// Resolves a writable container (preferring one that supports the vCard group) and commits the first batch.
+    /// Handles read-only containers (CNError 207), accounts that forbid CNGroup writes (Exchange / Gmail CardDAV /
+    /// iOS 18+ limited Contacts access), and transient batch failures by falling back across containers,
+    /// ungrouped writes, and per-contact best-effort saves.
+    private func saveFirstBatchResolvingWritableDestination(
+        _ firstBatch: [CNContact]
+    ) throws -> (destination: ResolvedDestination, savedContacts: [CNContact]) {
         let candidates = prioritizedContainerIdentifiers()
         var lastRestrictionError: Error?
+        var lastOtherError: Error?
 
         // Phase 1: Try to save contacts into a writable container that supports the "StevePinyin vCards" group.
         for containerID in candidates {
@@ -447,27 +495,27 @@ actor VCardImportService {
                 if createdNew {
                     newlyCreatedGroup = group
                 }
-                try store.addContacts(
+                let saved = try saveBatchBestEffort(
                     firstBatch,
                     toContainerWithIdentifier: containerID,
                     group: group
                 )
-                return ResolvedDestination(containerIdentifier: containerID, group: group)
+                return (ResolvedDestination(containerIdentifier: containerID, group: group), saved)
             } catch {
                 if let newlyCreatedGroup {
                     try? store.deleteContacts([], andGroup: newlyCreatedGroup)
                 }
                 if Self.isContainerWriteRestriction(error) {
                     lastRestrictionError = error
-                    continue
+                } else {
+                    lastOtherError = error
                 }
-                throw error
+                continue
             }
         }
 
-        // Phase 2: Some accounts (e.g. Exchange or Gmail CardDAV) reject CNGroup creation with
-        // CNErrorCodeParentContainerNotWritable (207) or policyViolation (500) even though adding
-        // contacts directly is permitted. Fall back to writing contacts without a group.
+        // Phase 2: Some accounts (Exchange / Gmail CardDAV) or limited Contacts access reject CNGroup creation
+        // even when adding contacts directly is permitted. Fall back to writing contacts without a group.
         var ungroupedCandidates = candidates
         if ungroupedCandidates.contains(where: { $0 == nil }) == false {
             ungroupedCandidates.append(nil)
@@ -475,22 +523,32 @@ actor VCardImportService {
 
         for containerID in ungroupedCandidates {
             do {
-                try store.addContacts(
+                let saved = try saveBatchBestEffort(
                     firstBatch,
                     toContainerWithIdentifier: containerID,
                     group: nil
                 )
-                return ResolvedDestination(containerIdentifier: containerID, group: nil)
+                return (ResolvedDestination(containerIdentifier: containerID, group: nil), saved)
             } catch {
                 if Self.isContainerWriteRestriction(error) {
                     lastRestrictionError = error
-                    continue
+                } else {
+                    lastOtherError = error
                 }
-                throw error
+                continue
             }
         }
 
-        throw VCardImportError.noWritableContainer(lastRestrictionError)
+        if let lastRestrictionError {
+            throw VCardImportError.noWritableContainer(lastRestrictionError)
+        }
+        if let lastOtherError {
+            if Self.isLimitedOrAuthorizationFailure(lastOtherError, status: store.authorizationStatus()) {
+                throw VCardImportError.noWritableContainer(lastOtherError)
+            }
+            throw lastOtherError
+        }
+        throw VCardImportError.noWritableContainer(nil)
     }
 
     private func saveBatchBestEffort(
@@ -506,7 +564,7 @@ actor VCardImportService {
             )
             return batch
         } catch {
-            guard batch.count > 1 else {
+            guard batch.count > 1, !Self.isContainerWriteRestriction(error) else {
                 throw error
             }
 
@@ -524,6 +582,9 @@ actor VCardImportService {
                     saved.append(contact)
                 } catch {
                     lastError = error
+                    if Self.isContainerWriteRestriction(error) && saved.isEmpty {
+                        throw error
+                    }
                 }
             }
 
@@ -646,6 +707,19 @@ actor VCardImportService {
             return isContainerWriteRestriction(underlying)
         }
 
+        return false
+    }
+
+    private static func isLimitedOrAuthorizationFailure(_ error: Error, status: CNAuthorizationStatus) -> Bool {
+        if #available(iOS 18.0, *), status == .limited {
+            return true
+        }
+        let nsError = error as NSError
+        if nsError.domain == CNErrorDomain,
+           nsError.code == CNError.Code.authorizationDenied.rawValue
+        {
+            return true
+        }
         return false
     }
 }
