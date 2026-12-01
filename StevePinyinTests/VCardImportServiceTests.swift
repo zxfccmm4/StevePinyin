@@ -110,6 +110,36 @@ private final class MockVCardContactStore: VCardContactStoring, @unchecked Senda
     }
 }
 
+private final class StubVCardURLProtocol: URLProtocol {
+    nonisolated(unsafe) static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        true
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        guard let handler = Self.requestHandler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
 @Suite("VCardImportService Read-Only Container Recovery Tests", .serialized)
 struct VCardImportServiceTests {
     private static let sampleVCardData = """
@@ -288,5 +318,45 @@ struct VCardImportServiceTests {
 
         #expect(outcome.contacts.count == 18)
         #expect(mockStore.addedBatches.map(\.count) == [15, 3])
+    }
+
+    @Test("多源下载在主链接 TLS 失败时自动回退到备用镜像")
+    func downloadDataFallsBackAcrossCandidateURLsOnTLSError() async throws {
+        let primaryURL = URL(string: "https://primary.example.com/all.vcf")!
+        let mirrorURL = URL(string: "https://mirror.example.com/all.vcf")!
+        let expectedData = Self.sampleVCardData
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubVCardURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+
+        var requestedHosts: [String] = []
+        StubVCardURLProtocol.requestHandler = { request in
+            let url = try #require(request.url)
+            if let host = url.host {
+                requestedHosts.append(host)
+            }
+            if url == primaryURL {
+                throw URLError(.secureConnectionFailed)
+            }
+            let response = try #require(
+                HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+            )
+            return (response, expectedData)
+        }
+        defer { StubVCardURLProtocol.requestHandler = nil }
+
+        let mockStore = MockVCardContactStore(
+            defaultContainerID: "icloud-card",
+            containers: [
+                VCardContainerDescriptor(identifier: "icloud-card", name: "Card", type: .cardDAV),
+            ]
+        )
+        let service = VCardImportService(store: mockStore, session: session)
+
+        let downloaded = try await service.downloadData(from: [primaryURL, mirrorURL])
+
+        #expect(downloaded == expectedData)
+        #expect(requestedHosts == ["primary.example.com", "mirror.example.com"])
     }
 }

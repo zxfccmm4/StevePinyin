@@ -176,13 +176,37 @@ actor VCardImportService {
     }
 
     private let store: any VCardContactStoring
+    private let session: URLSession
 
-    init(store: any VCardContactStoring = SystemVCardContactStore()) {
+    init(
+        store: any VCardContactStoring = SystemVCardContactStore(),
+        session: URLSession = .shared
+    ) {
         self.store = store
+        self.session = session
     }
 
     func requestAccess() async throws -> Bool {
         try await store.requestAccess()
+    }
+
+    func downloadData(from urls: [URL]) async throws -> Data {
+        guard let firstURL = urls.first else {
+            throw URLError(.badURL)
+        }
+
+        var lastError: Error?
+        for url in urls {
+            do {
+                return try await downloadData(from: url)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastError = error
+            }
+        }
+
+        throw lastError ?? URLError(.cannotLoadFromNetwork, userInfo: [NSURLErrorFailingURLErrorKey: firstURL])
     }
 
     func downloadData(from url: URL) async throws -> Data {
@@ -190,7 +214,7 @@ actor VCardImportService {
         request.timeoutInterval = 30
         request.cachePolicy = .reloadIgnoringLocalCacheData
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw VCardImportError.invalidServerResponse

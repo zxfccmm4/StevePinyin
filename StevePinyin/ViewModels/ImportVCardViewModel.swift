@@ -23,7 +23,11 @@ final class ImportVCardViewModel {
     private let service: VCardImportService
     private let batchCoordinator: BatchTaskCoordinator
     private var activeImportTask: Task<Void, Never>?
-    private let chinaYellowPagesURL = "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/%E5%85%A8%E9%83%A8.vcf"
+    private let chinaYellowPagesURLs = [
+        "https://cdn.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/%E5%85%A8%E9%83%A8.vcf",
+        "https://fastly.jsdelivr.net/gh/zxfccmm4/StevePinyin@main/%E5%85%A8%E9%83%A8.vcf",
+        "https://raw.githubusercontent.com/zxfccmm4/StevePinyin/refs/heads/main/%E5%85%A8%E9%83%A8.vcf",
+    ]
 
     init(
         service: VCardImportService = VCardImportService(),
@@ -51,7 +55,8 @@ final class ImportVCardViewModel {
 
     func importChinaYellowPages() async {
         guard !isImporting, !isLoading else { return }
-        guard let url = URL(string: chinaYellowPagesURL) else {
+        let urls = chinaYellowPagesURLs.compactMap(URL.init(string:))
+        guard !urls.isEmpty else {
             presentAlert(String(localized: "invalid_china_url"))
             return
         }
@@ -80,7 +85,7 @@ final class ImportVCardViewModel {
         do {
             let data: Data
             do {
-                data = try await service.downloadData(from: url)
+                data = try await service.downloadData(from: urls)
             } catch is CancellationError {
                 endImportState()
                 return

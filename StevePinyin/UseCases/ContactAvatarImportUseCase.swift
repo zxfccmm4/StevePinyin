@@ -124,14 +124,12 @@ final class ContactAvatarImportUseCase {
                     }()
 
                 let mutableContact = fullContact.makeMutableCopy()
-                guard let resolvedResult = resolvedImageData[icon] else {
-                    throw NSError(
-                        domain: "AvatarError",
-                        code: 5,
-                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Image data was not prepared", comment: "")]
-                    )
+                let imageData: Data
+                if let resolvedResult = resolvedImageData[icon] {
+                    imageData = try resolvedResult.get()
+                } else {
+                    imageData = try await imageDataResolver.imageData(for: icon)
                 }
-                let imageData = try resolvedResult.get()
 
                 guard !imageData.isEmpty else {
                     failureCount += 1
