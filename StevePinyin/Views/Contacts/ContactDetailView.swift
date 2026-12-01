@@ -38,10 +38,10 @@ struct ContactDetailView: View {
                     processedContacts[index].companyPinyin = result.companyPinyin
                 }
 
-                alertMessage = NSLocalizedString("Successfully updated pinyin", comment: "")
+                alertMessage = String(localized: "Successfully updated pinyin")
                 showAlert = true
             } catch {
-                alertMessage = String(format: NSLocalizedString("Error updating pinyin: %@", comment: ""), error.localizedDescription)
+                alertMessage = String(format: String(localized: "Error updating pinyin: %@"), error.localizedDescription)
                 showAlert = true
             }
         }
@@ -77,8 +77,8 @@ struct ContactDetailView: View {
                         HStack {
                             Text(
                                 isCompanyOnly
-                                    ? NSLocalizedString("Company Pinyin", comment: "")
-                                    : NSLocalizedString("Pinyin", comment: "")
+                                    ? String(localized: "Company Pinyin")
+                                    : String(localized: "Pinyin")
                             )
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -89,19 +89,19 @@ struct ContactDetailView: View {
                                 HapticManager.light()
                                 isEditing = true
                             } label: {
-                                Label(NSLocalizedString("Edit", comment: ""), systemImage: "pencil")
+                                Label("Edit", systemImage: "pencil")
                                     .font(.caption.weight(.semibold))
                             }
                             .buttonStyle(.glass)
                             .buttonBorderShape(.capsule)
                         }
 
-                        Text(activePinyin.isEmpty ? NSLocalizedString("No pinyin", comment: "") : activePinyin)
+                        Text(activePinyin.isEmpty ? String(localized: "No pinyin") : activePinyin)
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(activePinyin.isEmpty ? .secondary : .primary)
                             .textSelection(.enabled)
 
-                        Text(NSLocalizedString("Used for contact sorting and searching", comment: ""))
+                        Text("Used for contact sorting and searching")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -135,7 +135,7 @@ struct ContactDetailView: View {
             .padding(.bottom, 32)
         }
         .systemCanvasScrollStyle()
-        .navigationTitle(NSLocalizedString("Contact Details", comment: ""))
+        .navigationTitle("Contact Details")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if !activePinyin.isEmpty {
@@ -144,7 +144,7 @@ struct ContactDetailView: View {
                         UIPasteboard.general.string = activePinyin
                         HapticManager.success()
                     } label: {
-                        Label(NSLocalizedString("Copy Pinyin", comment: ""), systemImage: "doc.on.doc")
+                        Label("Copy Pinyin", systemImage: "doc.on.doc")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
@@ -163,8 +163,8 @@ struct ContactDetailView: View {
                 EditPersonPinyinSheet(contact: contact, pinyin: contact.pinyin, onSave: updatePinyin)
             }
         }
-        .alert(NSLocalizedString("Result", comment: ""), isPresented: $showAlert) {
-            Button(NSLocalizedString("OK", comment: ""), role: .cancel) {}
+        .alert("Result", isPresented: $showAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(alertMessage)
         }
@@ -212,21 +212,21 @@ private struct EditPersonPinyinSheet: View {
                     .padding(.vertical, 2)
                 }
 
-                Section(NSLocalizedString("Edit Pinyin", comment: "")) {
-                    TextField(NSLocalizedString("Enter pinyin here", comment: ""), text: $pinyin)
+                Section("Edit Pinyin") {
+                    TextField("Enter pinyin here", text: $pinyin)
                         .focused($isFocused)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 }
             }
-            .navigationTitle(NSLocalizedString("Edit Pinyin", comment: ""))
+            .navigationTitle("Edit Pinyin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Save Changes", comment: "")) {
+                    Button("Save Changes") {
                         HapticManager.medium()
                         let updated = pinyin
                         dismiss()

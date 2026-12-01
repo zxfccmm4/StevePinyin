@@ -9,11 +9,11 @@ struct ValidateAvatarImportConfigurationUseCase {
         switch importMode {
         case .single:
             if selectedUniformIcon == nil {
-                return NSLocalizedString("Please select an avatar first", comment: "")
+                return String(localized: "Please select an avatar first")
             }
         case .sequential, .manual:
             if selectedPackage == nil {
-                return NSLocalizedString("Please select at least one avatar package", comment: "")
+                return String(localized: "Please select at least one avatar package")
             }
         }
 

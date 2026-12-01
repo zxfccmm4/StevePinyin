@@ -9,11 +9,11 @@ enum AvatarMatchingUseCaseError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .noContactsNeedUpdate:
-            return NSLocalizedString("No contacts found needing avatar update", comment: "")
+            return String(localized: "No contacts found needing avatar update")
         case .noIconSelected:
-            return NSLocalizedString("Please select an avatar first", comment: "")
+            return String(localized: "Please select an avatar first")
         case .noIconsAvailable:
-            return NSLocalizedString("No avatars available in package", comment: "")
+            return String(localized: "No avatars available in package")
         }
     }
 }

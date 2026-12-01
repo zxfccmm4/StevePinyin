@@ -72,7 +72,7 @@ final class PerformanceMonitor {
                 await MainActor.run {
                     self.metricReportCount += 1
                     self.record(
-                        title: "Metric Report",
+                        title: String(localized: "perf_metric_report_title"),
                         detail: String(format: String(localized: "perf_metric_report_received"), String(describing: type(of: report))),
                         metadata: ["report_count": "\(self.metricReportCount)"]
                     )
@@ -87,7 +87,7 @@ final class PerformanceMonitor {
                 await MainActor.run {
                     self.diagnosticReportCount += 1
                     self.record(
-                        title: "Diagnostic Report",
+                        title: String(localized: "perf_diagnostic_report_title"),
                         detail: String(format: String(localized: "perf_diagnostic_report_received"), String(describing: type(of: report))),
                         metadata: ["report_count": "\(self.diagnosticReportCount)"]
                     )
@@ -115,7 +115,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_batch_import_failure"),
             detail: String(format: String(localized: "perf_contacts_count_detail"), contactCount),
             count: contactCount,
-            threshold: PerformanceThreshold(durationLimit: 30, unitCount: 100, unitLabel: "100 contacts"),
+            threshold: PerformanceThreshold(durationLimit: 30, unitCount: 100, unitLabel: String(localized: "perf_unit_100_contacts")),
             metadata: ["contact_count": "\(contactCount)"],
             operation: operation
         )
@@ -132,7 +132,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_avatar_matching_failure"),
             detail: String(format: String(localized: "perf_avatar_matching_detail"), mode.title, contactCount),
             count: contactCount,
-            threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: "100 contacts"),
+            threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: String(localized: "perf_unit_100_contacts")),
             metadata: [
                 "contact_count": "\(contactCount)",
                 "mode": mode.rawValue,
@@ -152,7 +152,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_avatar_matching_failure"),
             detail: String(format: String(localized: "perf_avatar_matching_detail"), mode.title, contactCount),
             count: contactCount,
-            threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: "100 contacts"),
+            threshold: PerformanceThreshold(durationLimit: 5, unitCount: 100, unitLabel: String(localized: "perf_unit_100_contacts")),
             metadata: [
                 "contact_count": "\(contactCount)",
                 "mode": mode.rawValue,
@@ -214,7 +214,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_duplicate_detection_failure"),
             detail: String(format: String(localized: "perf_duplicate_rules_detail"), typeCount),
             count: max(typeCount, 1),
-            threshold: PerformanceThreshold(durationLimit: 3, unitCount: 1, unitLabel: "detection run"),
+            threshold: PerformanceThreshold(durationLimit: 3, unitCount: 1, unitLabel: String(localized: "perf_unit_detection_run")),
             metadata: ["type_count": "\(typeCount)"],
             operation: operation
         )
@@ -230,7 +230,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_package_loading_failure"),
             detail: source,
             count: 1,
-            threshold: PerformanceThreshold(durationLimit: 1, unitCount: 1, unitLabel: "package load"),
+            threshold: PerformanceThreshold(durationLimit: 1, unitCount: 1, unitLabel: String(localized: "perf_unit_package_load")),
             metadata: ["source": source],
             operation: operation
         )
@@ -251,7 +251,7 @@ final class PerformanceMonitor {
             failureTitle: String(format: String(localized: "perf_action_failure"), actionName),
             detail: format.map { String(format: String(localized: "perf_format_detail"), $0) } ?? actionName,
             count: 1,
-            threshold: PerformanceThreshold(durationLimit: 10, unitCount: 1, unitLabel: "maintenance run"),
+            threshold: PerformanceThreshold(durationLimit: 10, unitCount: 1, unitLabel: String(localized: "perf_unit_maintenance_run")),
             metadata: metadata,
             operation: operation
         )
@@ -267,7 +267,7 @@ final class PerformanceMonitor {
             failureTitle: String(localized: "perf_vcard_import_failure"),
             detail: source,
             count: 1,
-            threshold: PerformanceThreshold(durationLimit: 8, unitCount: 1, unitLabel: "vCard import"),
+            threshold: PerformanceThreshold(durationLimit: 8, unitCount: 1, unitLabel: String(localized: "perf_unit_vcard_import")),
             metadata: ["source": source],
             operation: operation
         )

@@ -3,16 +3,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
 
-extension String {
-    var localized: String {
-        NSLocalizedString(self, comment: "")
-    }
-
-    func localizedFormat(_ arguments: CVarArg...) -> String {
-        String(format: NSLocalizedString(self, comment: ""), arguments: arguments)
-    }
-}
-
 struct ImportVCardView: View {
     @State private var viewModel: ImportVCardViewModel
 
@@ -27,7 +17,7 @@ struct ImportVCardView: View {
                 Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                     GridRow {
                         GlassActionTile(
-                            title: NSLocalizedString("China Yellow Pages", comment: ""),
+                            title: String(localized: "China Yellow Pages"),
                             subtitle: String(localized: "vcard_yellow_pages_tile_subtitle"),
                             systemImage: "phone.circle.fill",
                             tint: .orange
@@ -37,7 +27,7 @@ struct ImportVCardView: View {
                         }
 
                         GlassActionTile(
-                            title: NSLocalizedString("From File", comment: ""),
+                            title: String(localized: "From File"),
                             subtitle: String(localized: "vcard_from_file_tile_subtitle"),
                             systemImage: "doc.circle.fill",
                             tint: .purple
@@ -50,7 +40,7 @@ struct ImportVCardView: View {
 
                 GlassSectionCard(cornerRadius: 24, padding: 14) {
                     GlassRowButton(
-                        title: NSLocalizedString("From URL", comment: ""),
+                        title: String(localized: "From URL"),
                         subtitle: String(localized: "vcard_from_url_row_subtitle"),
                         systemImage: "link.circle.fill",
                         tint: .cyan
@@ -82,7 +72,7 @@ struct ImportVCardView: View {
 
                         Text(
                             viewModel.importPhase.isEmpty
-                                ? NSLocalizedString("Importing contacts...", comment: "")
+                                ? String(localized: "Importing contacts...")
                                 : viewModel.importPhase
                         )
                         .font(.headline)
@@ -100,7 +90,7 @@ struct ImportVCardView: View {
                 }
             }
         }
-        .navigationTitle(NSLocalizedString("Import vCards", comment: ""))
+        .navigationTitle("Import vCards")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -116,35 +106,35 @@ struct ImportVCardView: View {
                 Task { await viewModel.importVCardFile(from: url) }
             }
         }
-        .alert("Import Result".localized, isPresented: $viewModel.showAlert) {
-            Button("OK".localized, role: .cancel) {}
+        .alert("Import Result", isPresented: $viewModel.showAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(viewModel.alertMessage)
         }
         .confirmationDialog(
-            "Confirm Deletion".localized,
+            "Confirm Deletion",
             isPresented: $viewModel.showDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Delete".localized, role: .destructive) {
+            Button("Delete", role: .destructive) {
                 Task { await viewModel.deleteEmptyNameContacts() }
             }
-            Button("Cancel".localized, role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Delete Confirmation Message".localized)
+            Text("Delete Confirmation Message")
         }
         .alert(
-            NSLocalizedString("Import from URL", comment: ""),
+            "Import from URL",
             isPresented: $viewModel.showURLInputAlert
         ) {
-            TextField(NSLocalizedString("Enter vCards URL", comment: ""), text: $viewModel.urlString)
+            TextField("Enter vCards URL", text: $viewModel.urlString)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Button(NSLocalizedString("Import", comment: "")) {
+            Button("Import") {
                 Task { await viewModel.importFromEnteredURL() }
             }
-            Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
@@ -154,7 +144,7 @@ private struct ImportResultsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitleHeader("Imported Contacts".localized) {
+            SectionTitleHeader(String(localized: "Imported Contacts")) {
                 Text("\(contacts.count)")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
@@ -184,7 +174,7 @@ private struct ImportedVCardContactRow: View {
             return contact.safeOrganizationName
         }
         let fullName = "\(contact.safeFamilyName)\(contact.safeGivenName)".trimmingCharacters(in: .whitespaces)
-        return fullName.isEmpty ? NSLocalizedString("Unknown Contact", comment: "") : fullName
+        return fullName.isEmpty ? String(localized: "Unknown Contact") : fullName
     }
 
     var body: some View {

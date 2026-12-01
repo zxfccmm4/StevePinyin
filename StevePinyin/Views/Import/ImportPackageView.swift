@@ -28,7 +28,7 @@ struct ImportPackageView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text(NSLocalizedString("Add custom avatar packages from URL", comment: ""))
+                    Text("Add custom avatar packages from URL")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -44,18 +44,18 @@ struct ImportPackageView: View {
             .safeAreaBar(edge: .bottom) {
                 bottomActionBar
             }
-            .navigationTitle(NSLocalizedString("Import Package", comment: ""))
+            .navigationTitle("Import Package")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         isPresented = false
                     }
                     .disabled(isDownloading)
                 }
             }
-            .alert(NSLocalizedString("Error", comment: ""), isPresented: $showingError) {
-                Button(NSLocalizedString("OK", comment: "")) {}
+            .alert("Error", isPresented: $showingError) {
+                Button("OK") {}
             } message: {
                 Text(errorMessage)
             }
@@ -68,7 +68,7 @@ struct ImportPackageView: View {
         GlassSectionCard(cornerRadius: 24, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(NSLocalizedString("Package URL", comment: ""))
+                    Text("Package URL")
                         .font(.headline)
 
                     Spacer()
@@ -80,7 +80,7 @@ struct ImportPackageView: View {
                             urlString = pasted
                         }
                     } label: {
-                        Label(NSLocalizedString("Paste URL", comment: ""), systemImage: "doc.on.clipboard")
+                        Label("Paste URL", systemImage: "doc.on.clipboard")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.glass)
@@ -92,7 +92,7 @@ struct ImportPackageView: View {
                         .foregroundStyle(.secondary)
 
                     TextField(
-                        NSLocalizedString("https://example.com/package.json", comment: ""),
+                        "https://example.com/package.json",
                         text: $urlString
                     )
                     .textFieldStyle(.plain)
@@ -125,8 +125,8 @@ struct ImportPackageView: View {
                 if !trimmedURLString.isEmpty {
                     Label(
                         isValidURL
-                            ? NSLocalizedString("Valid URL format", comment: "")
-                            : NSLocalizedString("Please enter a valid URL", comment: ""),
+                            ? String(localized: "Valid URL format")
+                            : String(localized: "Please enter a valid URL"),
                         systemImage: isValidURL ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
                     )
                     .font(.caption.weight(.medium))
@@ -139,28 +139,28 @@ struct ImportPackageView: View {
     private var instructionsCard: some View {
         GlassSectionCard(cornerRadius: 24, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(NSLocalizedString("How It Works", comment: ""))
+                Text("How It Works")
                     .font(.headline)
 
                 VStack(alignment: .leading, spacing: 12) {
                     instructionRow(
                         index: 1,
-                        title: NSLocalizedString("Enter package URL", comment: ""),
-                        subtitle: NSLocalizedString("Paste a package link and pull it straight into your active library.", comment: ""),
+                        title: String(localized: "Enter package URL"),
+                        subtitle: String(localized: "Paste a package link and pull it straight into your active library."),
                         tint: .blue
                     )
                     Divider().padding(.leading, 40)
                     instructionRow(
                         index: 2,
-                        title: NSLocalizedString("Tap Import to download the package", comment: ""),
-                        subtitle: NSLocalizedString("We'll fetch and validate the package", comment: ""),
+                        title: String(localized: "Tap Import to download the package"),
+                        subtitle: String(localized: "We'll fetch and validate the package"),
                         tint: .purple
                     )
                     Divider().padding(.leading, 40)
                     instructionRow(
                         index: 3,
-                        title: NSLocalizedString("Ready to Use", comment: ""),
-                        subtitle: NSLocalizedString("Package will be available immediately", comment: ""),
+                        title: String(localized: "Ready to Use"),
+                        subtitle: String(localized: "Package will be available immediately"),
                         tint: .green
                     )
                 }
@@ -182,8 +182,8 @@ struct ImportPackageView: View {
                     }
                     Text(
                         isDownloading
-                            ? NSLocalizedString("Importing...", comment: "")
-                            : NSLocalizedString("Import Package", comment: "")
+                            ? String(localized: "Importing...")
+                            : String(localized: "Import Package")
                     )
                     .font(.subheadline.weight(.semibold))
                 }

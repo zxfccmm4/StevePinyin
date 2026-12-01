@@ -20,45 +20,45 @@ enum CleanupAction: Identifiable {
     var confirmTitle: String {
         switch self {
         case .removePinyinOnly:
-            return NSLocalizedString("Clean Pinyin", comment: "")
+            return String(localized: "Clean Pinyin")
         case .removeT9Only:
-            return NSLocalizedString("Clean T9 Search", comment: "")
+            return String(localized: "Clean T9 Search")
         case .cleanupNoPhone:
-            return NSLocalizedString("Cleanup No-Phone Contacts", comment: "")
+            return String(localized: "Cleanup No-Phone Contacts")
         case .deleteVCardGroup:
-            return NSLocalizedString("Delete vCards Group", comment: "")
+            return String(localized: "Delete vCards Group")
         case .removeAll:
-            return NSLocalizedString("Remove All", comment: "")
+            return String(localized: "Remove All")
         }
     }
 
     var confirmMessage: String {
         switch self {
         case .removePinyinOnly:
-            return NSLocalizedString("This will remove all pinyin from your contacts. This action cannot be undone.", comment: "")
+            return String(localized: "This will remove all pinyin from your contacts. This action cannot be undone.")
         case .removeT9Only:
-            return NSLocalizedString("This will remove all T9 search data from your contacts. This action cannot be undone.", comment: "")
+            return String(localized: "This will remove all T9 search data from your contacts. This action cannot be undone.")
         case .cleanupNoPhone:
-            return NSLocalizedString("This will permanently delete all contacts without phone numbers. This action cannot be undone.", comment: "")
+            return String(localized: "This will permanently delete all contacts without phone numbers. This action cannot be undone.")
         case .deleteVCardGroup:
-            return NSLocalizedString("This will delete the StevePinyin vCards group and all contacts in it. This action cannot be undone.", comment: "")
+            return String(localized: "This will delete the StevePinyin vCards group and all contacts in it. This action cannot be undone.")
         case .removeAll:
-            return NSLocalizedString("This will remove all pinyin and T9 search data from your contacts. This action cannot be undone.", comment: "")
+            return String(localized: "This will remove all pinyin and T9 search data from your contacts. This action cannot be undone.")
         }
     }
 
     var confirmButtonTitle: String {
         switch self {
         case .removePinyinOnly:
-            return NSLocalizedString("Clean Pinyin", comment: "")
+            return String(localized: "Clean Pinyin")
         case .removeT9Only:
-            return NSLocalizedString("Clean T9", comment: "")
+            return String(localized: "Clean T9")
         case .cleanupNoPhone:
-            return NSLocalizedString("Delete Contacts", comment: "")
+            return String(localized: "Delete Contacts")
         case .deleteVCardGroup:
-            return NSLocalizedString("Delete Group", comment: "")
+            return String(localized: "Delete Group")
         case .removeAll:
-            return NSLocalizedString("Remove All", comment: "")
+            return String(localized: "Remove All")
         }
     }
 }
@@ -156,12 +156,12 @@ final class ContactsPinyinViewModel {
         switch action {
         case .removePinyinOnly:
             processedContacts.removeAll()
-            requestContactsAccessAndRun(taskTitle: NSLocalizedString("Clean Pinyin", comment: "")) { [weak self] taskID in
+            requestContactsAccessAndRun(taskTitle: String(localized: "Clean Pinyin")) { [weak self] taskID in
                 await self?.removePinyinOnly(taskID: taskID)
             }
         case .removeT9Only:
             processedContacts.removeAll()
-            requestContactsAccessAndRun(taskTitle: NSLocalizedString("Clean T9 Search", comment: "")) { [weak self] taskID in
+            requestContactsAccessAndRun(taskTitle: String(localized: "Clean T9 Search")) { [weak self] taskID in
                 await self?.removeT9Only(taskID: taskID)
             }
         case .cleanupNoPhone:
@@ -177,7 +177,7 @@ final class ContactsPinyinViewModel {
         processedContacts.removeAll()
         showFormatSelection = false
         selectedFormat = format
-        requestContactsAccessAndRun(taskTitle: NSLocalizedString("Add Pinyin", comment: "")) { [weak self] taskID in
+        requestContactsAccessAndRun(taskTitle: String(localized: "Add Pinyin")) { [weak self] taskID in
             await self?.processContacts(taskID: taskID)
         }
     }
@@ -185,27 +185,27 @@ final class ContactsPinyinViewModel {
     func handleT9Selection(_ format: PinyinFormat) {
         showNicknameFormatSelection = false
         selectedNicknameFormat = format
-        requestContactsAccessAndRun(taskTitle: NSLocalizedString("T9 Search", comment: "")) { [weak self] taskID in
+        requestContactsAccessAndRun(taskTitle: String(localized: "T9 Search")) { [weak self] taskID in
             await self?.addNicknames(taskID: taskID)
         }
     }
 
     func confirmRemoveAll() {
         processedContacts.removeAll()
-        requestContactsAccessAndRun(taskTitle: NSLocalizedString("Remove All", comment: "")) { [weak self] taskID in
+        requestContactsAccessAndRun(taskTitle: String(localized: "Remove All")) { [weak self] taskID in
             await self?.removePinyin(taskID: taskID)
         }
     }
 
     func confirmCleanupNoPhoneContacts() {
         processedContacts.removeAll()
-        requestContactsAccessAndRun(taskTitle: NSLocalizedString("Cleanup No-Phone Contacts", comment: "")) { [weak self] taskID in
+        requestContactsAccessAndRun(taskTitle: String(localized: "Cleanup No-Phone Contacts")) { [weak self] taskID in
             await self?.cleanupContactsWithoutPhoneNumbers(taskID: taskID)
         }
     }
 
     private func requestContactsAccessAndRun(
-        taskTitle: String = NSLocalizedString("Processing...", comment: ""),
+        taskTitle: String = String(localized: "Processing..."),
         _ operation: @escaping @MainActor (UUID) async -> Void
     ) {
         activeTask?.cancel()
@@ -213,7 +213,7 @@ final class ContactsPinyinViewModel {
 
         let taskID = batchCoordinator.beginTask(
             title: taskTitle,
-            subtitle: NSLocalizedString("Preparing...", comment: ""),
+            subtitle: String(localized: "Preparing..."),
             totalCount: 0
         ) { [weak self] in
             self?.cancelCurrentTask()
@@ -228,7 +228,7 @@ final class ContactsPinyinViewModel {
             do {
                 let granted = try await contactService.requestAccess()
                 guard granted else {
-                    presentError(NSLocalizedString("Permission denied to access contacts", comment: ""), tone: .permission)
+                    presentError(String(localized: "Permission denied to access contacts"), tone: .permission)
                     return
                 }
 
@@ -236,7 +236,7 @@ final class ContactsPinyinViewModel {
             } catch is CancellationError {
                 isProcessing = false
             } catch {
-                presentError(NSLocalizedString("Permission denied to access contacts", comment: ""), tone: .permission)
+                presentError(String(localized: "Permission denied to access contacts"), tone: .permission)
             }
         }
     }
@@ -265,40 +265,28 @@ final class ContactsPinyinViewModel {
             if result.failureCount > 0 || result.skippedEnglishCount > 0 {
                 let failureDetails = result.failureReasons
                     .map { reason, count in
-                        String(format: NSLocalizedString("\"%@\": %d contacts", comment: ""), reason, count)
+                        String(format: String(localized: "\"%@\": %d contacts"), reason, count)
                     }
                     .joined(separator: "\n")
 
-                var message = String(format: NSLocalizedString(
-                    "Processing completed.\nSuccessfully added pinyin to %d contacts\n",
-                    comment: ""
-                ), result.successCount)
+                var message = String(format: String(localized: "Processing completed.\nSuccessfully added pinyin to %d contacts\n"), result.successCount)
 
                 if result.skippedEnglishCount > 0 {
-                    message += String(format: NSLocalizedString(
-                        "Skipped %d English contacts\n",
-                        comment: ""
-                    ), result.skippedEnglishCount)
+                    message += String(format: String(localized: "Skipped %d English contacts\n"), result.skippedEnglishCount)
                 }
 
                 if result.failureCount > 0 {
-                    message += String(format: NSLocalizedString(
-                        "Failed: %d contacts\n\nFailure reasons:\n%@",
-                        comment: ""
-                    ), result.failureCount, failureDetails)
+                    message += String(format: String(localized: "Failed: %d contacts\n\nFailure reasons:\n%@"), result.failureCount, failureDetails)
                 }
 
                 finishProcessing(with: message, tone: .success)
             } else {
-                finishProcessing(with: String(format: NSLocalizedString(
-                    "Successfully added pinyin to all %d contacts",
-                    comment: ""
-                ), result.successCount), tone: .success)
+                finishProcessing(with: String(format: String(localized: "Successfully added pinyin to all %d contacts"), result.successCount), tone: .success)
             }
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString("Error processing contacts: %@", comment: ""), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error processing contacts: %@"), error.localizedDescription), tone: .error)
         }
     }
 
@@ -311,14 +299,11 @@ final class ContactsPinyinViewModel {
             }
             processedContacts = result.processedContacts
 
-            finishProcessing(with: String(format: NSLocalizedString(
-                "Successfully removed pinyin and T9 Search from %@ contacts",
-                comment: ""
-            ), "\(result.removedCount)"), tone: .success)
+            finishProcessing(with: String(format: String(localized: "Successfully removed pinyin and T9 Search from %@ contacts"), "\(result.removedCount)"), tone: .success)
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString("Error removing pinyin: %@", comment: ""), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error removing pinyin: %@"), error.localizedDescription), tone: .error)
         }
     }
 
@@ -332,26 +317,19 @@ final class ContactsPinyinViewModel {
             counter += 1
             if result.failureCount > 0 {
                 let failureDetails = result.failureReasons
-                    .map { reason, count in "\(reason): \(count) contacts" }
+                    .map { reason, count in
+                        String(format: String(localized: "\"%@\": %d contacts"), reason, count)
+                    }
                     .joined(separator: "\n")
 
-                finishProcessing(with: String(format: NSLocalizedString(
-                    "Processing completed.\nSuccessfully enabled T9 search for %d contacts\nFailed: %d contacts\n\nFailure reasons:\n%@",
-                    comment: ""
-                ), result.successCount, result.failureCount, failureDetails), tone: .success)
+                finishProcessing(with: String(format: String(localized: "Processing completed.\nSuccessfully enabled T9 search for %d contacts\nFailed: %d contacts\n\nFailure reasons:\n%@"), result.successCount, result.failureCount, failureDetails), tone: .success)
             } else {
-                finishProcessing(with: String(format: NSLocalizedString(
-                    "Successfully enabled T9 search for all %d contacts",
-                    comment: ""
-                ), result.successCount), tone: .success)
+                finishProcessing(with: String(format: String(localized: "Successfully enabled T9 search for all %d contacts"), result.successCount), tone: .success)
             }
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString(
-                "Error enabling T9 search: %@",
-                comment: ""
-            ), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error enabling T9 search: %@"), error.localizedDescription), tone: .error)
         }
     }
 
@@ -364,26 +342,22 @@ final class ContactsPinyinViewModel {
             }
 
             if result.foundCount == 0 {
-                finishProcessing(with: NSLocalizedString("No contacts without phone numbers were found.", comment: ""), tone: .info)
+                finishProcessing(with: String(localized: "No contacts without phone numbers were found."), tone: .info)
             } else if result.failureCount > 0 {
                 let failureDetails = result.failureReasons
-                    .map { reason, count in "\(reason): \(count)" }
+                    .map { reason, count in
+                        String(format: String(localized: "\"%@\": %d contacts"), reason, count)
+                    }
                     .joined(separator: "\n")
 
-                finishProcessing(with: String(format: NSLocalizedString(
-                    "Cleanup completed.\nDeleted %d contacts without phone numbers\nFailed: %d\n%@",
-                    comment: ""
-                ), result.successCount, result.failureCount, failureDetails), tone: .success)
+                finishProcessing(with: String(format: String(localized: "Cleanup completed.\nDeleted %d contacts without phone numbers\nFailed: %d\n%@"), result.successCount, result.failureCount, failureDetails), tone: .success)
             } else {
-                finishProcessing(with: String(format: NSLocalizedString(
-                    "Successfully deleted %d contacts without phone numbers",
-                    comment: ""
-                ), result.successCount), tone: .success)
+                finishProcessing(with: String(format: String(localized: "Successfully deleted %d contacts without phone numbers"), result.successCount), tone: .success)
             }
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString("Error cleaning contacts: %@", comment: ""), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error cleaning contacts: %@"), error.localizedDescription), tone: .error)
         }
     }
 
@@ -395,14 +369,11 @@ final class ContactsPinyinViewModel {
                 self?.apply(progress: progress, taskID: taskID)
             }
 
-            finishProcessing(with: String(format: NSLocalizedString(
-                "Successfully removed pinyin from %@ contacts",
-                comment: ""
-            ), "\(result.removedCount)"), tone: .success)
+            finishProcessing(with: String(format: String(localized: "Successfully removed pinyin from %@ contacts"), "\(result.removedCount)"), tone: .success)
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString("Error removing pinyin: %@", comment: ""), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error removing pinyin: %@"), error.localizedDescription), tone: .error)
         }
     }
 
@@ -414,14 +385,11 @@ final class ContactsPinyinViewModel {
                 self?.apply(progress: progress, taskID: taskID)
             }
 
-            finishProcessing(with: String(format: NSLocalizedString(
-                "Successfully removed T9 search from %@ contacts",
-                comment: ""
-            ), "\(result.removedCount)"), tone: .success)
+            finishProcessing(with: String(format: String(localized: "Successfully removed T9 search from %@ contacts"), "\(result.removedCount)"), tone: .success)
         } catch is CancellationError {
             isProcessing = false
         } catch {
-            presentError(String(format: NSLocalizedString("Error removing T9 search: %@", comment: ""), error.localizedDescription), tone: .error)
+            presentError(String(format: String(localized: "Error removing T9 search: %@"), error.localizedDescription), tone: .error)
         }
     }
     private func deleteVCardGroup() {
@@ -429,18 +397,15 @@ final class ContactsPinyinViewModel {
             do {
                 let result = try await importService.deleteVCardGroup()
                 if result.groupDeleted {
-                    alertMessage = String(format: NSLocalizedString(
-                        "Successfully deleted StevePinyin vCards group and %d contacts",
-                        comment: ""
-                    ), result.contactsDeleted)
+                    alertMessage = String(format: String(localized: "Successfully deleted StevePinyin vCards group and %d contacts"), result.contactsDeleted)
                     alertTone = .success
                 } else {
-                    alertMessage = NSLocalizedString("StevePinyin vCards group not found", comment: "")
+                    alertMessage = String(localized: "StevePinyin vCards group not found")
                     alertTone = .info
                 }
                 showAlert = true
             } catch {
-                presentError(String(format: NSLocalizedString("Error deleting group: %@", comment: ""), error.localizedDescription), tone: .error)
+                presentError(String(format: String(localized: "Error deleting group: %@"), error.localizedDescription), tone: .error)
             }
         }
     }

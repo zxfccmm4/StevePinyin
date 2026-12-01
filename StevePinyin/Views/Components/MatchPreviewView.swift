@@ -54,13 +54,13 @@ struct MatchPreviewView: View {
                 Section {
                     HStack(spacing: 10) {
                         GlassMetricBadge(
-                            title: NSLocalizedString("Contacts", comment: ""),
+                            title: String(localized: "Contacts"),
                             value: "\(matchedPairs.count)",
                             systemImage: "person.2.fill",
                             tint: .blue
                         )
                         GlassMetricBadge(
-                            title: NSLocalizedString("Avatars", comment: ""),
+                            title: String(localized: "Avatars"),
                             value: "\(Set(matchedPairs.map(\.icon)).count)",
                             systemImage: "photo.stack",
                             tint: .purple
@@ -85,14 +85,14 @@ struct MatchPreviewView: View {
             }
             .listStyle(.insetGrouped)
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
+            .searchable(text: $searchText, prompt: String(localized: "Search contacts"))
             .searchToolbarBehavior(.minimize)
             .overlay {
                 if displayedPairs.isEmpty {
                     ContentUnavailableView(
-                        NSLocalizedString("No matching contacts", comment: ""),
+                        String(localized: "No matching contacts"),
                         systemImage: "magnifyingglass",
-                        description: Text(NSLocalizedString("Try another name or organization.", comment: ""))
+                        description: Text("Try another name or organization.")
                     )
                 }
             }
@@ -100,7 +100,7 @@ struct MatchPreviewView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         dismiss()
                     }
                 }
@@ -112,7 +112,7 @@ struct MatchPreviewView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Confirm", comment: "")) {
+                    Button("Confirm") {
                         let confirmed = matchedPairs.map { ($0.contact, $0.icon) }
                         onConfirm(confirmed)
                         dismiss()
@@ -153,7 +153,7 @@ struct MatchPreviewRow: View {
         if !contact.safeOrganizationName.isEmpty {
             return contact.safeOrganizationName
         }
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 
     var body: some View {

@@ -195,7 +195,7 @@ private struct BatchProgressAccessoryBar: View {
             Spacer(minLength: 0)
 
             if canCancel {
-                Button(NSLocalizedString("Cancel", comment: ""), action: onCancel)
+                Button("Cancel", action: onCancel)
                     .font(.caption.weight(.semibold))
                     .buttonStyle(.glass)
                     .buttonBorderShape(.capsule)

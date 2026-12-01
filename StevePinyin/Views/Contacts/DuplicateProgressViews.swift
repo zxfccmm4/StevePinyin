@@ -27,17 +27,17 @@ struct DetectionProgressView: View {
                             .monospacedDigit()
                             .foregroundStyle(.primary)
 
-                        Text(NSLocalizedString("Detecting", comment: ""))
+                        Text("Detecting")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 VStack(spacing: 6) {
-                    Text(NSLocalizedString("Detecting Duplicate Contacts", comment: ""))
+                    Text("Detecting Duplicate Contacts")
                         .font(.headline)
 
-                    Text(NSLocalizedString("Please wait while we scan your contacts for duplicates", comment: ""))
+                    Text("Please wait while we scan your contacts for duplicates")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -62,7 +62,7 @@ struct DuplicateDeletingOverlay: View {
                     .tint(.red)
 
                 VStack(spacing: 6) {
-                    Text(NSLocalizedString("Deleting...", comment: ""))
+                    Text("Deleting...")
                         .font(.headline)
                         .foregroundStyle(.primary)
 
@@ -75,7 +75,7 @@ struct DuplicateDeletingOverlay: View {
 
                         if duplicateManager.totalContactsToDelete > 0 {
                             Text(String.localizedStringWithFormat(
-                                NSLocalizedString("Contact %d of %d", comment: ""),
+                                String(localized: "Contact %d of %d"),
                                 duplicateManager.currentDeletingIndex,
                                 duplicateManager.totalContactsToDelete
                             ))
@@ -84,7 +84,7 @@ struct DuplicateDeletingOverlay: View {
                             .foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(NSLocalizedString("This may take a moment", comment: ""))
+                        Text("This may take a moment")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -95,7 +95,7 @@ struct DuplicateDeletingOverlay: View {
                         .frame(width: 220)
                 }
 
-                Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {
+                Button("Cancel", role: .cancel) {
                     duplicateManager.cancelDeletion()
                 }
                 .buttonStyle(.glass)

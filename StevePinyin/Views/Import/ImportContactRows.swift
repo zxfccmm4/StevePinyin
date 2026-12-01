@@ -112,7 +112,7 @@ private struct ImportContactRowSummary<Trailing: View>: View {
             Spacer(minLength: 8)
 
             if showsMissingAvatarBadge {
-                Text(NSLocalizedString("No Avatar", comment: ""))
+                Text("No Avatar")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.orange)
                     .padding(.horizontal, 8)
@@ -147,11 +147,11 @@ private extension CNContact {
             return name
         }
 
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 
     var importDisplayNameIsFallback: Bool {
-        importDisplayName == NSLocalizedString("Unknown Contact", comment: "")
+        importDisplayName == String(localized: "Unknown Contact")
     }
 
     var importSecondaryName: String? {

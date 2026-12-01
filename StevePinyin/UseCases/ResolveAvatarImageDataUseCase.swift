@@ -32,7 +32,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                 throw NSError(
                     domain: "AvatarError",
                     code: 4,
-                    userInfo: [NSLocalizedDescriptionKey: "Invalid system icon name"]
+                    userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid system icon name")]
                 )
             }
             let data = try await generateSystemIconData(symbolName: symbolName)
@@ -44,7 +44,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
             throw NSError(
                 domain: "AvatarError",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid URL format", comment: "")]
+                userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid URL format")]
             )
         }
 
@@ -70,7 +70,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                     lastError = NSError(
                         domain: "AvatarError",
                         code: 2,
-                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid server response", comment: "")]
+                        userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid server response")]
                     )
                     continue
                 }
@@ -79,7 +79,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                     lastError = NSError(
                         domain: "AvatarError",
                         code: 7,
-                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                        userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid image data")]
                     )
                     continue
                 }
@@ -95,7 +95,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
         throw lastError ?? NSError(
             domain: "AvatarError",
             code: 2,
-            userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid server response", comment: "")]
+            userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid server response")]
         )
     }
 
@@ -105,7 +105,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                 throw NSError(
                     domain: "AvatarError",
                     code: 7,
-                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                    userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid image data")]
                 )
             }
 
@@ -119,7 +119,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                 throw NSError(
                     domain: "AvatarError",
                     code: 7,
-                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                    userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid image data")]
                 )
             }
 
@@ -137,7 +137,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                 throw NSError(
                     domain: "AvatarError",
                     code: 7,
-                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Invalid image data", comment: "")]
+                    userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid image data")]
                 )
             }
 
@@ -159,7 +159,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                     throw NSError(
                         domain: "AvatarError",
                         code: 3,
-                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not create system icon", comment: "")]
+                        userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not create system icon")]
                     )
                 }
 
@@ -167,7 +167,7 @@ final class AvatarImageDataResolverUseCase: AvatarImageDataResolving, Sendable {
                     throw NSError(
                         domain: "AvatarError",
                         code: 4,
-                        userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Could not convert system icon to PNG data", comment: "")]
+                        userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not convert system icon to PNG data")]
                     )
                 }
 

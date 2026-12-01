@@ -37,7 +37,7 @@ struct StepNavigationBar: View {
                             currentStep = currentStep.previousStep ?? currentStep
                         }
                     } label: {
-                        Label(NSLocalizedString("Back", comment: ""), systemImage: "chevron.left")
+                        Label("Back", systemImage: "chevron.left")
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
@@ -55,7 +55,7 @@ struct StepNavigationBar: View {
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .accessibilityLabel(NSLocalizedString("Package Library", comment: ""))
+                    .accessibilityLabel(String(localized: "Package Library"))
                 }
 
                 Button {
@@ -93,14 +93,14 @@ struct StepNavigationBar: View {
 
     private var primaryButtonTitle: String {
         if isEmptyFirstInstallStepOne {
-            return NSLocalizedString("Import Package", comment: "")
+            return String(localized: "Import Package")
         }
         if isUnselectedWithSavedStepOne {
-            return NSLocalizedString("Select Package", comment: "")
+            return String(localized: "Select Package")
         }
         return currentStep == .reviewAndImport
-            ? NSLocalizedString("Start Import", comment: "")
-            : NSLocalizedString("Continue", comment: "")
+            ? String(localized: "Start Import")
+            : String(localized: "Continue")
     }
 
     private var primaryButtonIcon: String {

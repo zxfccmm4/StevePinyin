@@ -54,7 +54,7 @@ struct ContentView: View {
 
                             Text(
                                 vCardViewModel.importPhase.isEmpty
-                                    ? NSLocalizedString("Importing contacts...", comment: "")
+                                    ? String(localized: "Importing contacts...")
                                     : vCardViewModel.importPhase
                             )
                             .font(.headline)
@@ -97,9 +97,9 @@ struct ContentView: View {
         } message: {
             Text(viewModel.alertMessage)
         }
-        .alert(NSLocalizedString("Import Result", comment: ""), isPresented: $vCardViewModel.showAlert) {
+        .alert("Import Result", isPresented: $vCardViewModel.showAlert) {
             if !vCardViewModel.importedContacts.isEmpty {
-                Button(NSLocalizedString("Imported Contacts", comment: "")) {
+                Button("Imported Contacts") {
                     navigationPath.append(ContactsRoute.importedVCards)
                 }
             }
@@ -112,7 +112,7 @@ struct ContentView: View {
             isPresented: $vCardViewModel.showChinaYellowPagesConfirmation,
             titleVisibility: .visible
         ) {
-            Button(NSLocalizedString("Import", comment: "")) {
+            Button("Import") {
                 vCardViewModel.startChinaYellowPagesImport(fromConfirmationDialog: true)
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
@@ -125,14 +125,14 @@ struct ContentView: View {
             }
         }
         .alert(
-            NSLocalizedString("Import from URL", comment: ""),
+            "Import from URL",
             isPresented: $vCardViewModel.showURLInputAlert
         ) {
-            TextField(NSLocalizedString("Enter vCards URL", comment: ""), text: $vCardViewModel.urlString)
+            TextField("Enter vCards URL", text: $vCardViewModel.urlString)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Button(NSLocalizedString("Import", comment: "")) {
+            Button("Import") {
                 Task { await vCardViewModel.importFromEnteredURL() }
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
@@ -161,7 +161,7 @@ struct ContentView: View {
     private var processedSummaryBanner: some View {
         PastelBentoTile(
             title: String(
-                format: NSLocalizedString("Successfully processed %d contacts", comment: ""),
+                format: String(localized: "Successfully processed %d contacts"),
                 viewModel.processedContacts.count
             ),
             subtitle: String(localized: "home_processed_summary_subtitle"),
@@ -224,7 +224,7 @@ struct ContentView: View {
     /// Asymmetric Apple Health / Shortcuts Bento grid for vCard import workflows.
     private var vCardBentoSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitleHeader(NSLocalizedString("Import vCards", comment: "")) {
+            SectionTitleHeader(String(localized: "Import vCards")) {
                 if vCardViewModel.isImporting || vCardViewModel.isLoading {
                     HStack(spacing: 6) {
                         ProgressView()

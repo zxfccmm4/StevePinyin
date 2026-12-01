@@ -16,15 +16,15 @@ enum DuplicateType: String, CaseIterable {
     var displayName: String {
         switch self {
         case .exactName:
-            return NSLocalizedString("Exact Name", comment: "")
+            return String(localized: "Exact Name")
         case .similarName:
-            return NSLocalizedString("Similar Name", comment: "")
+            return String(localized: "Similar Name")
         case .samePhone:
-            return NSLocalizedString("Same Phone", comment: "")
+            return String(localized: "Same Phone")
         case .sameEmail:
-            return NSLocalizedString("Same Email", comment: "")
+            return String(localized: "Same Email")
         case .samePinyin:
-            return NSLocalizedString("Same Pinyin", comment: "")
+            return String(localized: "Same Pinyin")
         }
     }
     

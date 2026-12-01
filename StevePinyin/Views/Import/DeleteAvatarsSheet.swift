@@ -46,20 +46,20 @@ struct DeleteAvatarsSheet: View {
                 .padding(.bottom, 28)
             }
             .systemCanvasScrollStyle()
-            .navigationTitle(NSLocalizedString("Delete Avatars", comment: ""))
+            .navigationTitle("Delete Avatars")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: NSLocalizedString("Search contacts", comment: ""))
+            .searchable(text: $searchText, prompt: String(localized: "Search contacts"))
             .searchToolbarBehavior(.minimize)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         viewModel.deselectAllForDeletion()
                         dismiss()
                     }
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
+                    Button("Delete", role: .destructive) {
                         showingDeleteConfirmation = true
                     }
                     .buttonStyle(.glassProminent)
@@ -69,17 +69,17 @@ struct DeleteAvatarsSheet: View {
                 }
             }
             .confirmationDialog(
-                NSLocalizedString("Confirm Delete", comment: ""),
+                "Confirm Delete",
                 isPresented: $showingDeleteConfirmation,
                 titleVisibility: .visible
             ) {
-                Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
+                Button("Delete", role: .destructive) {
                     Task {
                         await viewModel.deleteSelectedContactAvatars()
                         dismiss()
                     }
                 }
-                Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text(deleteConfirmationMessage)
             }
@@ -99,11 +99,11 @@ struct DeleteAvatarsSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(NSLocalizedString("Avatar Cleanup", comment: ""))
+                        Text("Avatar Cleanup")
                             .font(.headline)
                             .foregroundStyle(.primary)
 
-                        Text(NSLocalizedString("Choose which contacts should lose their current avatars before applying a new look.", comment: ""))
+                        Text("Choose which contacts should lose their current avatars before applying a new look.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -122,8 +122,8 @@ struct DeleteAvatarsSheet: View {
                         } label: {
                             Label(
                                 isAllSelected
-                                    ? NSLocalizedString("Deselect", comment: "")
-                                    : NSLocalizedString("Select All", comment: ""),
+                                    ? String(localized: "Deselect")
+                                    : String(localized: "Select All"),
                                 systemImage: isAllSelected ? "minus.circle" : "checkmark.circle"
                             )
                             .font(.caption.weight(.semibold))
@@ -136,14 +136,14 @@ struct DeleteAvatarsSheet: View {
 
                 HStack(spacing: 8) {
                     GlassMetricBadge(
-                        title: NSLocalizedString("Selected", comment: ""),
+                        title: String(localized: "Selected"),
                         value: "\(viewModel.deleteSelections.count)",
                         systemImage: "checkmark.circle.fill",
                         tint: .red
                     )
 
                     GlassMetricBadge(
-                        title: NSLocalizedString("Available", comment: ""),
+                        title: String(localized: "Available"),
                         value: "\(viewModel.contactsWithAvatars.count)",
                         systemImage: "person.crop.circle.fill",
                         tint: .blue
@@ -187,11 +187,11 @@ struct DeleteAvatarsSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(NSLocalizedString("Loading contacts...", comment: ""))
+                    Text("Loading contacts...")
                         .font(.headline)
                         .foregroundStyle(.primary)
 
-                    Text(NSLocalizedString("Scanning your contacts for existing avatars that can be removed.", comment: ""))
+                    Text("Scanning your contacts for existing avatars that can be removed.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -203,9 +203,9 @@ struct DeleteAvatarsSheet: View {
     private var emptyPanel: some View {
         ImportEmptyStateView(
             icon: "person.crop.circle.badge.checkmark",
-            message: NSLocalizedString("None of your contacts have avatars to delete.", comment: ""),
+            message: String(localized: "None of your contacts have avatars to delete."),
             action: { dismiss() },
-            actionLabel: NSLocalizedString("Done", comment: "")
+            actionLabel: String(localized: "Done")
         )
     }
 
@@ -221,14 +221,14 @@ struct DeleteAvatarsSheet: View {
                         .tint(.red)
 
                     VStack(spacing: 6) {
-                        Text(NSLocalizedString("Deleting Avatars...", comment: ""))
+                        Text("Deleting Avatars...")
                             .font(.headline)
                             .foregroundStyle(.primary)
 
                         if viewModel.totalContactsToProcess > 0 {
                             Text(
                                 String(
-                                    format: NSLocalizedString("Contact %d of %d", comment: ""),
+                                    format: String(localized: "Contact %d of %d"),
                                     viewModel.currentProcessingIndex,
                                     viewModel.totalContactsToProcess
                                 )
@@ -250,10 +250,7 @@ struct DeleteAvatarsSheet: View {
 
     private var deleteConfirmationMessage: String {
         String(
-            format: NSLocalizedString(
-                "Are you sure you want to delete avatars for %d contacts? This action cannot be undone.",
-                comment: ""
-            ),
+            format: String(localized: "Are you sure you want to delete avatars for %d contacts? This action cannot be undone."),
             viewModel.deleteSelections.count
         )
     }
@@ -348,7 +345,7 @@ private extension CNContact {
             return organizationName
         }
 
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 
     var deleteSheetSecondaryLine: String? {

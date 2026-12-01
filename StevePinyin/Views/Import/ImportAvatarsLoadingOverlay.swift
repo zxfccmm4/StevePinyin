@@ -13,7 +13,7 @@ struct ImportAvatarsLoadingOverlay: View {
                     .controlSize(.large)
 
                 VStack(spacing: 6) {
-                    Text(NSLocalizedString("Processing...", comment: ""))
+                    Text("Processing...")
                         .font(.headline)
                         .foregroundStyle(.primary)
 
@@ -27,7 +27,7 @@ struct ImportAvatarsLoadingOverlay: View {
                         if viewModel.totalContactsToProcess > 0 {
                             Text(
                                 String.localizedStringWithFormat(
-                                    NSLocalizedString("Contact %d of %d", comment: ""),
+                                    String(localized: "Contact %d of %d"),
                                     viewModel.currentProcessingIndex,
                                     viewModel.totalContactsToProcess
                                 )
@@ -37,7 +37,7 @@ struct ImportAvatarsLoadingOverlay: View {
                             .foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(NSLocalizedString("This may take a moment", comment: ""))
+                        Text("This may take a moment")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

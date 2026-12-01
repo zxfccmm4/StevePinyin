@@ -13,17 +13,17 @@ enum VCardImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return NSLocalizedString("Permission Denied", comment: "")
+            return String(localized: "Permission Denied")
         case .invalidServerResponse:
-            return NSLocalizedString("Invalid server response", comment: "")
+            return String(localized: "Invalid server response")
         case .serverStatusCode(let code):
-            return String(format: NSLocalizedString("Server error: status code %d", comment: ""), code)
+            return String(format: String(localized: "Server error: status code %d"), code)
         case .emptyData:
             return String(localized: "no_data_received")
         case .emptyFile:
-            return NSLocalizedString("Empty File", comment: "")
+            return String(localized: "Empty File")
         case .noContacts:
-            return NSLocalizedString("No Contacts Found", comment: "")
+            return String(localized: "No Contacts Found")
         case .noWritableContainer(let underlying):
             let base = String(localized: "vcard_error_no_writable_container")
             if let underlying {
@@ -262,7 +262,9 @@ actor VCardImportService {
     }
 
     func importContactsDetailed(from data: Data) async throws -> VCardImportOutcome {
-        try await PerformanceMonitor.shared.trackVCardImport(source: "vCard Data (\(data.count) bytes)") {
+        try await PerformanceMonitor.shared.trackVCardImport(
+            source: String(format: String(localized: "perf_source_vcard_data"), data.count)
+        ) {
             try await performImport(from: data, batchSize: 15, progressHandler: nil)
         }
     }
@@ -278,7 +280,9 @@ actor VCardImportService {
         from data: Data,
         progressHandler: @escaping @MainActor (Int, Int) -> Void
     ) async throws -> VCardImportOutcome {
-        try await PerformanceMonitor.shared.trackVCardImport(source: "vCard Batch (\(data.count) bytes)") {
+        try await PerformanceMonitor.shared.trackVCardImport(
+            source: String(format: String(localized: "perf_source_vcard_batch"), data.count)
+        ) {
             try await performImport(from: data, batchSize: 15, progressHandler: progressHandler)
         }
     }

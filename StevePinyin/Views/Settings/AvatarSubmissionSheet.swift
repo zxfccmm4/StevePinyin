@@ -26,12 +26,12 @@ struct AvatarSubmissionSheet: View {
                             style: .tinted
                         )
 
-                        Text(NSLocalizedString("Submit Your Avatar Pack", comment: ""))
+                        Text("Submit Your Avatar Pack")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
-                        Text(NSLocalizedString("Share your creative avatar designs with the community", comment: ""))
+                        Text("Share your creative avatar designs with the community")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -41,31 +41,31 @@ struct AvatarSubmissionSheet: View {
                 }
                 .listRowBackground(Color.clear)
 
-                Section(NSLocalizedString("Avatar Pack Submission", comment: "")) {
-                    TextField(NSLocalizedString("Enter theme name", comment: ""), text: $themeName)
-                    TextField(NSLocalizedString("Enter URL link", comment: ""), text: $urlLink)
+                Section("Avatar Pack Submission") {
+                    TextField("Enter theme name", text: $themeName)
+                    TextField("Enter URL link", text: $urlLink)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
 
-                Section(NSLocalizedString("Submission Guidelines", comment: "")) {
+                Section("Submission Guidelines") {
                     Label {
-                        Text(NSLocalizedString("Original creative work only", comment: ""))
+                        Text("Original creative work only")
                     } icon: {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(StudioPalette.accentBlue)
                     }
 
                     Label {
-                        Text(NSLocalizedString("High-quality avatar designs", comment: ""))
+                        Text("High-quality avatar designs")
                     } icon: {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(StudioPalette.accentBlue)
                     }
 
                     Label {
-                        Text(NSLocalizedString("Compatible with iOS contacts", comment: ""))
+                        Text("Compatible with iOS contacts")
                     } icon: {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(StudioPalette.accentBlue)
@@ -73,11 +73,11 @@ struct AvatarSubmissionSheet: View {
                 }
             }
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .navigationTitle(NSLocalizedString("Avatar Pack Submission", comment: ""))
+            .navigationTitle("Avatar Pack Submission")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         dismiss()
                     }
                 }
@@ -85,7 +85,7 @@ struct AvatarSubmissionSheet: View {
             .safeAreaBar(edge: .bottom) {
                 GlassEffectContainer {
                     Button(action: submit) {
-                        Text(NSLocalizedString("Submit", comment: ""))
+                        Text("Submit")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -98,8 +98,8 @@ struct AvatarSubmissionSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
-            .alert(NSLocalizedString("Submission Status", comment: ""), isPresented: $showAlert) {
-                Button(NSLocalizedString("OK", comment: "")) {
+            .alert("Submission Status", isPresented: $showAlert) {
+                Button("OK") {
                     if didSucceed {
                         dismiss()
                     }
@@ -123,8 +123,8 @@ struct AvatarSubmissionSheet: View {
             openURL(url) { success in
                 didSucceed = success
                 alertMessage = success
-                    ? NSLocalizedString("Email client opened successfully.", comment: "")
-                    : NSLocalizedString("Unable to open email client.", comment: "")
+                    ? String(localized: "Email client opened successfully.")
+                    : String(localized: "Unable to open email client.")
                 showAlert = true
             }
         }

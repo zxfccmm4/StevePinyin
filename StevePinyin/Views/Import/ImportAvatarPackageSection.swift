@@ -81,19 +81,20 @@ struct ImportAvatarPackageSection: View {
                                 viewModel.showingPackageSelector = true
                             }
                         } label: {
-                            Label(NSLocalizedString("Import Package", comment: ""), systemImage: "plus.circle.fill")
+                            Label("Import Package", systemImage: "plus.circle.fill")
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.capsule)
+                        .zoomTransitionSource(id: "importPackageButton", in: zoomNamespace)
 
                         Button {
                             HapticManager.light()
                             viewModel.showingPackageSelector = true
                         } label: {
-                            Label(NSLocalizedString("Package Library", comment: ""), systemImage: "square.grid.2x2.fill")
+                            Label("Package Library", systemImage: "square.grid.2x2.fill")
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
@@ -310,7 +311,7 @@ struct ImportAvatarPackageSection: View {
 
     private var savedPackagesCarouselSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitleHeader(NSLocalizedString("Package Library", comment: "")) {
+            SectionTitleHeader(String(localized: "Package Library")) {
                 Text("\(activePackages.count) / \(viewModel.savedPackages.count)")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
@@ -379,7 +380,7 @@ private struct StudioSavedPackageCarouselCard: View {
                         .font(.subheadline)
                         .foregroundStyle(isSelected ? Color.blue : Color(.tertiaryLabel))
 
-                    Text(isSelected ? NSLocalizedString("Selected", comment: "") : String(localized: "import_package_tap_to_select"))
+                    Text(isSelected ? String(localized: "Selected") : String(localized: "import_package_tap_to_select"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(isSelected ? Color.blue : Color.secondary)
                 }

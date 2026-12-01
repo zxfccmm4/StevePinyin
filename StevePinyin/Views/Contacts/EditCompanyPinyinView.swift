@@ -30,24 +30,24 @@ struct EditCompanyPinyinView: View {
                 }
 
                 Section {
-                    TextField(NSLocalizedString("Enter company pinyin here", comment: ""), text: $pinyin)
+                    TextField("Enter company pinyin here", text: $pinyin)
                         .focused($isFocused)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 } header: {
-                    Text(NSLocalizedString("Edit Company Pinyin", comment: ""))
+                    Text("Edit Company Pinyin")
                 } footer: {
-                    Text(NSLocalizedString("Enter the company pinyin for better sorting and searching experience", comment: ""))
+                    Text("Enter the company pinyin for better sorting and searching experience")
                 }
             }
-            .navigationTitle(NSLocalizedString("Edit Company Pinyin", comment: ""))
+            .navigationTitle("Edit Company Pinyin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Save Changes", comment: "")) {
+                    Button("Save Changes") {
                         HapticManager.medium()
                         let updated = pinyin
                         dismiss()

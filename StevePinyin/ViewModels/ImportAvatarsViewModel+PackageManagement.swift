@@ -24,7 +24,7 @@ extension ImportAvatarsViewModel {
         do {
             let package = try await packageManager.downloadPackage()
             alertMessage = String(
-                format: NSLocalizedString("Avatar package '%@' downloaded and saved", comment: ""),
+                format: String(localized: "Avatar package '%@' downloaded and saved"),
                 package.name
             )
             showingAlert = true

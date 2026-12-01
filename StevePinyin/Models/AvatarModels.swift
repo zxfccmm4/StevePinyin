@@ -121,17 +121,17 @@ enum AvatarImportMode: String, CaseIterable, Codable {
     
     var title: String {
         switch self {
-        case .single: return NSLocalizedString("avatar_mode_single_title", comment: "Title for single avatar mode")
-        case .sequential: return NSLocalizedString("avatar_mode_sequential_title", comment: "Title for sequential avatar mode")
-        case .manual: return NSLocalizedString("avatar_mode_manual_title", comment: "Title for manual avatar mode")
+        case .single: return String(localized: "avatar_mode_single_title", comment: "Title for single avatar mode")
+        case .sequential: return String(localized: "avatar_mode_sequential_title", comment: "Title for sequential avatar mode")
+        case .manual: return String(localized: "avatar_mode_manual_title", comment: "Title for manual avatar mode")
         }
     }
     
     var description: String {
         switch self {
-        case .single: return NSLocalizedString("avatar_mode_single_desc", comment: "Description for single avatar mode")
-        case .sequential: return NSLocalizedString("avatar_mode_sequential_desc", comment: "Description for sequential avatar mode")
-        case .manual: return NSLocalizedString("avatar_mode_manual_desc", comment: "Description for manual avatar mode")
+        case .single: return String(localized: "avatar_mode_single_desc", comment: "Description for single avatar mode")
+        case .sequential: return String(localized: "avatar_mode_sequential_desc", comment: "Description for sequential avatar mode")
+        case .manual: return String(localized: "avatar_mode_manual_desc", comment: "Description for manual avatar mode")
         }
     }
     

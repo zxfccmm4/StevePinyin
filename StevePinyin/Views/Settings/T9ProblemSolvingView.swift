@@ -16,11 +16,11 @@ struct T9ProblemSolvingView: View {
                 .padding(.bottom, 32)
             }
             .systemCanvasScrollStyle()
-            .navigationTitle(NSLocalizedString("T9 Help", comment: ""))
+            .navigationTitle("T9 Help")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "")) {
+                    Button("Done") {
                         dismiss()
                     }
                     .buttonStyle(.glass)
@@ -42,12 +42,12 @@ struct T9ProblemSolvingView: View {
                     )
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(NSLocalizedString("T9 Search Problem Solving", comment: ""))
+                        Text("T9 Search Problem Solving")
                             .font(.headline)
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(NSLocalizedString("Problem Description", comment: ""))
+                        Text("Problem Description")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(StudioPalette.accentCoralText)
                     }
@@ -55,7 +55,7 @@ struct T9ProblemSolvingView: View {
                     Spacer(minLength: 0)
                 }
 
-                Text(NSLocalizedString("After enabling T9 search, contact names may appear as initials instead of full names on the contact info page.", comment: ""))
+                Text("After enabling T9 search, contact names may appear as initials instead of full names on the contact info page.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineSpacing(3)
@@ -66,7 +66,7 @@ struct T9ProblemSolvingView: View {
 
     private var screenshotSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("T9 Help", comment: ""))
+            SectionTitleHeader(String(localized: "T9 Help"))
 
             GlassSectionCard(cornerRadius: 24, padding: 14) {
                 Image("StevePinyinT9")
@@ -83,7 +83,7 @@ struct T9ProblemSolvingView: View {
 
     private var stepsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("Solution Steps", comment: ""))
+            SectionTitleHeader(String(localized: "Solution Steps"))
 
             GlassSectionCard(cornerRadius: 24, padding: 18) {
                 VStack(alignment: .leading, spacing: 14) {
@@ -101,11 +101,11 @@ struct T9ProblemSolvingView: View {
 
     private var stepTexts: [String] {
         [
-            NSLocalizedString("First, remove all pinyin in StevePinyin", comment: ""),
-            NSLocalizedString("Go to Settings > Contacts > Short Name", comment: ""),
-            NSLocalizedString("Turn off this option to show full contact names", comment: ""),
-            NSLocalizedString("Return to StevePinyin, add pinyin and enable T9 search", comment: ""),
-            NSLocalizedString("Now the names should display correctly", comment: ""),
+            String(localized: "First, remove all pinyin in StevePinyin"),
+            String(localized: "Go to Settings > Contacts > Short Name"),
+            String(localized: "Turn off this option to show full contact names"),
+            String(localized: "Return to StevePinyin, add pinyin and enable T9 search"),
+            String(localized: "Now the names should display correctly"),
         ]
     }
 }

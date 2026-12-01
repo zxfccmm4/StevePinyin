@@ -17,11 +17,11 @@ struct PrivacyPolicyView: View {
                 .padding(.bottom, 32)
             }
             .systemCanvasScrollStyle()
-            .navigationTitle(NSLocalizedString("Privacy Policy", comment: ""))
+            .navigationTitle("Privacy Policy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "")) {
+                    Button("Done") {
                         dismissAction()
                     }
                     .buttonStyle(.glass)
@@ -42,11 +42,11 @@ struct PrivacyPolicyView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(NSLocalizedString("Privacy Protection", comment: ""))
+                    Text("Privacy Protection")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.primary)
 
-                    Text(NSLocalizedString("Your data security is our top priority", comment: ""))
+                    Text("Your data security is our top priority")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -59,10 +59,10 @@ struct PrivacyPolicyView: View {
 
     private var overviewSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("Privacy Policy Overview", comment: ""))
+            SectionTitleHeader(String(localized: "Privacy Policy Overview"))
 
             GlassSectionCard(cornerRadius: 24, padding: 18) {
-                Text(NSLocalizedString("privacy_intro_text", comment: ""))
+                Text("privacy_intro_text")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .lineSpacing(4)
@@ -73,15 +73,15 @@ struct PrivacyPolicyView: View {
 
     private var featuresSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("Privacy Protection Features", comment: ""))
+            SectionTitleHeader(String(localized: "Privacy Protection Features"))
 
             GlassSectionCard(cornerRadius: 24, padding: 18) {
                 VStack(alignment: .leading, spacing: 14) {
-                    PrivacyFeatureRow(text: NSLocalizedString("privacy_feature_1", comment: ""), index: 1)
+                    PrivacyFeatureRow(text: String(localized: "privacy_feature_1"), index: 1)
                     InsetRowDivider(leadingInset: 42)
-                    PrivacyFeatureRow(text: NSLocalizedString("privacy_feature_2", comment: ""), index: 2)
+                    PrivacyFeatureRow(text: String(localized: "privacy_feature_2"), index: 2)
                     InsetRowDivider(leadingInset: 42)
-                    PrivacyFeatureRow(text: NSLocalizedString("privacy_feature_3", comment: ""), index: 3)
+                    PrivacyFeatureRow(text: String(localized: "privacy_feature_3"), index: 3)
                 }
             }
         }
@@ -89,17 +89,17 @@ struct PrivacyPolicyView: View {
 
     private var commitmentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("Data Protection Commitment", comment: ""))
+            SectionTitleHeader(String(localized: "Data Protection Commitment"))
 
             GlassSectionCard(cornerRadius: 24, padding: 18) {
                 VStack(alignment: .leading, spacing: 12) {
                     GlassInfoChip(
-                        title: NSLocalizedString("100% Local Processing", comment: ""),
+                        title: String(localized: "100% Local Processing"),
                         systemImage: "iphone",
                         tint: .green
                     )
 
-                    Text(NSLocalizedString("privacy_protection_text", comment: ""))
+                    Text("privacy_protection_text")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .lineSpacing(4)

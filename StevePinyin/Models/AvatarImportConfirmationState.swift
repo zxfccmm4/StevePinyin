@@ -9,7 +9,7 @@ struct AvatarImportConfirmationState: Identifiable, Equatable {
     let previewNames: [String]
 
     var title: String {
-        NSLocalizedString("Confirm Import", comment: "")
+        String(localized: "Confirm Import")
     }
 
     var modeTitle: String {
@@ -18,13 +18,13 @@ struct AvatarImportConfirmationState: Identifiable, Equatable {
 
     var primarySummary: String {
         String(
-            format: NSLocalizedString("Ready to update %d contacts with %d avatars.", comment: ""),
+            format: String(localized: "Ready to update %d contacts with %d avatars."),
             contactCount,
             uniqueAvatarCount
         )
     }
 
     var packageSummary: String {
-        packageName ?? NSLocalizedString("Current avatar selection", comment: "")
+        packageName ?? String(localized: "Current avatar selection")
     }
 }

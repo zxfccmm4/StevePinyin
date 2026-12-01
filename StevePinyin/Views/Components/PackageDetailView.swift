@@ -46,7 +46,7 @@ struct PackageDetailView: View {
             .searchToolbarBehavior(.minimize)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "")) {
+                    Button("Done") {
                         HapticManager.light()
                         dismiss()
                     }
@@ -92,8 +92,8 @@ struct PackageDetailView: View {
 
                     GlassMetricBadge(
                         title: package.isDefault
-                            ? NSLocalizedString("Type", comment: "")
-                            : NSLocalizedString("Added On", comment: ""),
+                            ? String(localized: "Type")
+                            : String(localized: "Added On"),
                         value: package.isDefault ? String(localized: "system_built_in") : formattedDate,
                         systemImage: package.isDefault ? "star.fill" : "calendar",
                         tint: package.isDefault ? .orange : .purple
@@ -122,8 +122,8 @@ struct PackageDetailView: View {
                         Button(action: toggleAllSelection) {
                             Label(
                                 allFilteredSelected
-                                    ? NSLocalizedString("Deselect All", comment: "")
-                                    : NSLocalizedString("Select All", comment: ""),
+                                    ? String(localized: "Deselect All")
+                                    : String(localized: "Select All"),
                                 systemImage: allFilteredSelected ? "checkmark.circle.fill" : "circle.grid.2x2"
                             )
                             .font(.caption.weight(.semibold))

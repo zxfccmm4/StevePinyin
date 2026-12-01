@@ -17,25 +17,25 @@ enum AvatarPackageServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .emptyURL:
-            return NSLocalizedString("URL cannot be empty", comment: "")
+            return String(localized: "URL cannot be empty")
         case .invalidURL:
-            return NSLocalizedString("Invalid URL format", comment: "")
+            return String(localized: "Invalid URL format")
         case .invalidServerResponse:
-            return NSLocalizedString("Invalid server response", comment: "")
+            return String(localized: "Invalid server response")
         case .serverStatusCode(let code):
-            return String(format: NSLocalizedString("Server error: status code %d", comment: ""), code)
+            return String(format: String(localized: "Server error: status code %d"), code)
         case .packageExists:
-            return NSLocalizedString("Avatar package with same name exists", comment: "")
+            return String(localized: "Avatar package with same name exists")
         case .invalidPackageFormat:
-            return NSLocalizedString("Invalid avatar package format", comment: "")
+            return String(localized: "Invalid avatar package format")
         case .noInternet:
-            return NSLocalizedString("No internet connection", comment: "")
+            return String(localized: "No internet connection")
         case .timeout:
-            return NSLocalizedString("Download timed out, please check your connection", comment: "")
+            return String(localized: "Download timed out, please check your connection")
         case .cannotFindHost:
-            return NSLocalizedString("Server host not found", comment: "")
+            return String(localized: "Server host not found")
         case .cannotConnectToHost:
-            return NSLocalizedString("Cannot connect to server", comment: "")
+            return String(localized: "Cannot connect to server")
         case .unknown(let error):
             return error.localizedDescription
         }
@@ -52,7 +52,7 @@ actor AvatarPackageService {
     }
 
     func loadSavedPackages() async -> [AvatarPackage] {
-        await PerformanceMonitor.shared.trackAvatarPackageLoading(source: "local saved packages") {
+        await PerformanceMonitor.shared.trackAvatarPackageLoading(source: String(localized: "perf_source_local_packages")) {
             await performLoadSavedPackages()
         }
     }
@@ -108,7 +108,7 @@ actor AvatarPackageService {
     }
 
     func downloadPackage(from rawURLString: String) async throws -> AvatarPackage {
-        try await PerformanceMonitor.shared.trackAvatarPackageLoading(source: "remote package") {
+        try await PerformanceMonitor.shared.trackAvatarPackageLoading(source: String(localized: "perf_source_remote_package")) {
             try await performDownloadPackage(from: rawURLString)
         }
     }

@@ -67,7 +67,7 @@ struct BuildAvatarMatchPreviewStateUseCase {
         case .manual:
             return nil
         case .single, .sequential:
-            return NSLocalizedString("No contacts found needing avatar update", comment: "")
+            return String(localized: "No contacts found needing avatar update")
         }
     }
 }

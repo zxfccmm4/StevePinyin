@@ -27,9 +27,9 @@ struct DuplicateDetectionView: View {
                     DuplicateEmptyStateCard(
                         systemImage: "checkmark.circle.fill",
                         tint: .green,
-                        title: NSLocalizedString("No Duplicates Found", comment: ""),
-                        subtitle: NSLocalizedString("Great! Your contacts are clean and organized. No duplicate contacts were found in your address book.", comment: ""),
-                        buttonTitle: NSLocalizedString("New Detection", comment: ""),
+                        title: String(localized: "No Duplicates Found"),
+                        subtitle: String(localized: "Great! Your contacts are clean and organized. No duplicate contacts were found in your address book."),
+                        buttonTitle: String(localized: "New Detection"),
                         buttonIcon: "arrow.counterclockwise"
                     ) {
                         HapticManager.light()
@@ -51,7 +51,7 @@ struct DuplicateDetectionView: View {
             .padding(.bottom, 32)
         }
         .systemCanvasScrollStyle()
-        .navigationTitle(NSLocalizedString("Duplicate Detection", comment: ""))
+        .navigationTitle("Duplicate Detection")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if isReadyToScan {
@@ -73,13 +73,13 @@ struct DuplicateDetectionView: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(NSLocalizedString("Close", comment: ""))
+                    .accessibilityLabel(String(localized: "Close"))
                 }
             }
 
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if duplicateManager.isDetecting {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         duplicateManager.cancelDetection()
                     }
                 } else {
@@ -98,7 +98,7 @@ struct DuplicateDetectionView: View {
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
-                    .accessibilityLabel(NSLocalizedString("Detection Settings", comment: ""))
+                    .accessibilityLabel(String(localized: "Detection Settings"))
                 }
             }
         }
@@ -111,11 +111,11 @@ struct DuplicateDetectionView: View {
             }
         }
         .confirmationDialog(
-            NSLocalizedString("Delete Selected Duplicates", comment: ""),
+            "Delete Selected Duplicates",
             isPresented: $showDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button(NSLocalizedString("Delete", comment: ""), role: .destructive) {
+            Button("Delete", role: .destructive) {
                 Task {
                     let summary = await duplicateManager.deleteSelectedDuplicates()
                     if summary.failedCount > 0 {
@@ -125,12 +125,12 @@ struct DuplicateDetectionView: View {
                     }
                 }
             }
-            Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text(NSLocalizedString("This will permanently delete the selected duplicate contacts. This action cannot be undone.", comment: ""))
+            Text("This will permanently delete the selected duplicate contacts. This action cannot be undone.")
         }
-        .alert(NSLocalizedString("Error", comment: ""), isPresented: $duplicateManager.showingAlert) {
-            Button(NSLocalizedString("OK", comment: ""), role: .cancel) {}
+        .alert("Error", isPresented: $duplicateManager.showingAlert) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(duplicateManager.alertMessage)
         }
@@ -148,7 +148,7 @@ struct DuplicateDetectionView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(NSLocalizedString("Ready to Scan", comment: ""))
+                    Text("Ready to Scan")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
 
@@ -240,7 +240,7 @@ struct DuplicateDetectionView: View {
                 HapticManager.medium()
                 duplicateManager.detectDuplicates()
             } label: {
-                Label(NSLocalizedString("Start Detection", comment: ""), systemImage: "magnifyingglass")
+                Label("Start Detection", systemImage: "magnifyingglass")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -267,10 +267,10 @@ struct DuplicateDetectionView: View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(duplicateManager.duplicateResult.selectedCount) \(NSLocalizedString("Selected", comment: ""))")
+                    Text("\(duplicateManager.duplicateResult.selectedCount) \(String(localized: "Selected"))")
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
-                    Text(NSLocalizedString("Keep First, Select Others", comment: ""))
+                    Text("Keep First, Select Others")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -293,7 +293,7 @@ struct DuplicateDetectionView: View {
                     showDeleteConfirmation = true
                 } label: {
                     Label(
-                        "\(NSLocalizedString("Delete", comment: "")) (\(duplicateManager.duplicateResult.selectedCount))",
+                        "\(String(localized: "Delete")) (\(duplicateManager.duplicateResult.selectedCount))",
                         systemImage: "trash.fill"
                     )
                     .font(.subheadline.weight(.semibold))

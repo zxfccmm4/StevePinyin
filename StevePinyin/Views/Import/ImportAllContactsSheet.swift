@@ -12,22 +12,22 @@ struct ImportAllContactsSheet: View {
         var title: String {
             switch self {
             case .all:
-                NSLocalizedString("All", comment: "")
+                String(localized: "All")
             case .withAvatar:
-                NSLocalizedString("Matched", comment: "")
+                String(localized: "Matched")
             case .withoutAvatar:
-                NSLocalizedString("Unmatched", comment: "")
+                String(localized: "Unmatched")
             }
         }
 
         var panelTitle: String {
             switch self {
             case .all:
-                NSLocalizedString("All Contacts", comment: "")
+                String(localized: "All Contacts")
             case .withAvatar:
-                NSLocalizedString("Contacts With Avatars", comment: "")
+                String(localized: "Contacts With Avatars")
             case .withoutAvatar:
-                NSLocalizedString("Pending Contacts", comment: "")
+                String(localized: "Pending Contacts")
             }
         }
 
@@ -85,11 +85,11 @@ struct ImportAllContactsSheet: View {
                 .padding(.bottom, 28)
             }
             .systemCanvasScrollStyle()
-            .navigationTitle(NSLocalizedString("Contact Queue", comment: ""))
+            .navigationTitle("Contact Queue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "")) {
+                    Button("Done") {
                         dismiss()
                     }
                     .buttonStyle(.glass)
@@ -105,11 +105,11 @@ struct ImportAllContactsSheet: View {
         GlassSectionCard(cornerRadius: 26, padding: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(NSLocalizedString("Review Queue", comment: ""))
+                    Text("Review Queue")
                         .font(.headline)
                         .foregroundStyle(.primary)
 
-                    Text(NSLocalizedString("Use the segmented filter to compare every contact, contacts that already have avatars, and contacts still waiting for avatar coverage.", comment: ""))
+                    Text("Use the segmented filter to compare every contact, contacts that already have avatars, and contacts still waiting for avatar coverage.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -117,21 +117,21 @@ struct ImportAllContactsSheet: View {
 
                 HStack(spacing: 8) {
                     GlassMetricBadge(
-                        title: NSLocalizedString("All", comment: ""),
+                        title: String(localized: "All"),
                         value: "\(contacts.count)",
                         systemImage: "person.2.fill",
                         tint: .blue
                     )
 
                     GlassMetricBadge(
-                        title: NSLocalizedString("Matched", comment: ""),
+                        title: String(localized: "Matched"),
                         value: "\(contactsWithAvatars.count)",
                         systemImage: "checkmark.circle.fill",
                         tint: .green
                     )
 
                     GlassMetricBadge(
-                        title: NSLocalizedString("Unmatched", comment: ""),
+                        title: String(localized: "Unmatched"),
                         value: "\(contactsWithoutAvatars.count)",
                         systemImage: "hourglass",
                         tint: .orange
@@ -142,7 +142,7 @@ struct ImportAllContactsSheet: View {
     }
 
     private var filterPicker: some View {
-        Picker(NSLocalizedString("Filter", comment: ""), selection: $filterMode) {
+        Picker("Filter", selection: $filterMode) {
             ForEach(FilterMode.allCases) { mode in
                 Text(mode.title).tag(mode)
             }
@@ -165,9 +165,9 @@ struct ImportAllContactsSheet: View {
             if filteredContacts.isEmpty {
                 ImportEmptyStateView(
                     icon: "person.slash",
-                    message: NSLocalizedString("No contacts match this filter.", comment: ""),
+                    message: String(localized: "No contacts match this filter."),
                     action: { filterMode = .all },
-                    actionLabel: NSLocalizedString("Show All", comment: "")
+                    actionLabel: String(localized: "Show All")
                 )
             } else {
                 GlassSectionCard(cornerRadius: 26, padding: 14) {

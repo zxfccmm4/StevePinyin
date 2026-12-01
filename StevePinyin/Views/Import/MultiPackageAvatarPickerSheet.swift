@@ -37,11 +37,11 @@ struct MultiPackageAvatarPickerSheet: View {
             .systemCanvasScrollStyle()
             .navigationTitle(contact.manualSheetDisplayName)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: NSLocalizedString("Search avatars", comment: ""))
+            .searchable(text: $searchText, prompt: String(localized: "Search avatars"))
             .searchToolbarBehavior(.minimize)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Close", comment: "")) {
+                    Button("Close") {
                         dismiss()
                     }
                 }
@@ -104,7 +104,7 @@ struct MultiPackageAvatarPickerSheet: View {
 
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitleHeader(NSLocalizedString("Library", comment: "")) {
+            SectionTitleHeader(String(localized: "Library")) {
                 Text("\(filteredIcons.count)")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()

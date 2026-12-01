@@ -41,10 +41,10 @@ struct ContactsProcessingView: View {
                 }
 
                 VStack(spacing: 6) {
-                    Text(NSLocalizedString("Processing Contacts", comment: ""))
+                    Text("Processing Contacts")
                         .font(.headline)
 
-                    Text(NSLocalizedString("Please wait while we add pinyin to your contacts", comment: ""))
+                    Text("Please wait while we add pinyin to your contacts")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

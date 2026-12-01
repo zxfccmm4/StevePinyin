@@ -40,11 +40,11 @@ final class DeleteAvatarFlowUseCase {
     }
 
     func makeDeleteErrorMessage(_ error: Error) -> String {
-        String(format: NSLocalizedString("Failed to delete avatars: %@", comment: ""), error.localizedDescription)
+        String(format: String(localized: "Failed to delete avatars: %@"), error.localizedDescription)
     }
 
     func makeLoadContactsErrorMessage(_ error: Error) -> String {
-        String(format: NSLocalizedString("Failed to load contacts: %@", comment: ""), error.localizedDescription)
+        String(format: String(localized: "Failed to load contacts: %@"), error.localizedDescription)
     }
 
     private func buildResult(from result: AvatarDeletionResult) -> DeleteAvatarFlowResult {

@@ -31,7 +31,7 @@ struct StepProgressBar: View {
 
                 Text(
                     String(
-                        format: NSLocalizedString("Step %d of %d", comment: ""),
+                        format: String(localized: "Step %d of %d"),
                         currentStep.rawValue + 1,
                         ImportStep.allCases.count
                     )

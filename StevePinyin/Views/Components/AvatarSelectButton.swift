@@ -44,6 +44,6 @@ struct ImportAvatarSelectButton: View {
 }
 
 #Preview {
-    Text("AvatarSelectButton Component")
+    Text(verbatim: "AvatarSelectButton Component")
         .padding()
 }

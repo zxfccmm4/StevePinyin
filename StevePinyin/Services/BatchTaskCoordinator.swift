@@ -88,7 +88,7 @@ final class BatchTaskCoordinator {
     func cancelActiveTask() {
         guard var current = activeTask, current.isCancelling == false else { return }
         current.isCancelling = true
-        current.subtitle = NSLocalizedString("Cancelling...", comment: "")
+        current.subtitle = String(localized: "Cancelling...")
         activeTask = current
         cancelHandler?()
     }

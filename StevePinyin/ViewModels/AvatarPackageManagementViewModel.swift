@@ -110,7 +110,7 @@ final class AvatarPackageManagementViewModel {
             selectedPackage = IconPackage(
                 name: selectedPackages.map { $0.name }.joined(separator: ", "),
                 description: String(
-                    format: NSLocalizedString("Selected %d avatar packages", comment: ""),
+                    format: String(localized: "Selected %d avatar packages"),
                     selectedPackages.count
                 ),
                 icons: allIcons

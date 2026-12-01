@@ -10,7 +10,7 @@ struct BuildAvatarImportSummaryUseCaseTests {
         let result = AvatarImportResult(successCount: 2, failureCount: 1, errors: [])
         let message = sut.execute(result: result)
         let expected = String(
-            format: NSLocalizedString("Import complete\nSuccess: %d\nFailed: %d", comment: ""),
+            format: String(localized: "Import complete\nSuccess: %d\nFailed: %d"),
             result.successCount,
             result.failureCount
         )

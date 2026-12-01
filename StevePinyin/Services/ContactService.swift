@@ -25,13 +25,13 @@ enum ContactError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            return NSLocalizedString("Access to contacts was denied", comment: "Error message when access to contacts is denied")
+            return String(localized: "Access to contacts was denied", comment: "Error message when access to contacts is denied")
         case .fetchFailed(let error):
-            return String(format: NSLocalizedString("Failed to fetch contacts: %@", comment: "Error message when fetching contacts fails"), error.localizedDescription)
+            return String(format: String(localized: "Failed to fetch contacts: %@", comment: "Error message when fetching contacts fails"), error.localizedDescription)
         case .updateFailed(let error):
-            return String(format: NSLocalizedString("Failed to update contact: %@", comment: "Error message when updating contact fails"), error.localizedDescription)
+            return String(format: String(localized: "Failed to update contact: %@", comment: "Error message when updating contact fails"), error.localizedDescription)
         case .invalidContact:
-            return NSLocalizedString("Invalid contact data", comment: "Error message for invalid contact")
+            return String(localized: "Invalid contact data", comment: "Error message for invalid contact")
         case .unknown(let error):
             return error.localizedDescription
         }

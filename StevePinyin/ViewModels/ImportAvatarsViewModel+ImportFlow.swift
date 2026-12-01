@@ -47,7 +47,7 @@ extension ImportAvatarsViewModel {
                 } else {
                     handleImportFlowFailure(
                         message: String(
-                            format: NSLocalizedString("Failed to load contacts: %@", comment: ""),
+                            format: String(localized: "Failed to load contacts: %@"),
                             error.localizedDescription
                         )
                     )
@@ -93,7 +93,7 @@ extension ImportAvatarsViewModel {
         if !status.allowsContactDataAccess {
             let granted = await requestContactAccess()
             guard granted else {
-                handleImportFlowFailure(message: NSLocalizedString("Permission Denied", comment: ""))
+                handleImportFlowFailure(message: String(localized: "Permission Denied"))
                 return
             }
         }
@@ -110,8 +110,8 @@ extension ImportAvatarsViewModel {
 
         let total = matchedContacts.count
         let taskID = batchCoordinator.beginTask(
-            title: NSLocalizedString("Import Avatars", comment: ""),
-            subtitle: NSLocalizedString("Preparing avatars...", comment: ""),
+            title: String(localized: "Import Avatars"),
+            subtitle: String(localized: "Preparing avatars..."),
             totalCount: total
         ) { [weak self] in
             self?.cancelActiveImport()
@@ -224,6 +224,6 @@ extension ImportAvatarsViewModel {
             return contact.safeOrganizationName
         }
 
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 }

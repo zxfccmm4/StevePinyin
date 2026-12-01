@@ -13,7 +13,7 @@ struct ValidateAvatarImportConfigurationUseCaseTests {
             selectedUniformIcon: nil
         )
 
-        #expect(message == NSLocalizedString("Please select an avatar first", comment: ""))
+        #expect(message == String(localized: "Please select an avatar first"))
     }
 
     @Test("Package-based modes require a package", arguments: [AvatarImportMode.sequential, .manual])
@@ -24,7 +24,7 @@ struct ValidateAvatarImportConfigurationUseCaseTests {
             selectedUniformIcon: nil
         )
 
-        #expect(message == NSLocalizedString("Please select at least one avatar package", comment: ""))
+        #expect(message == String(localized: "Please select at least one avatar package"))
     }
 
     @Test("Valid configurations pass without a message")

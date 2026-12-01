@@ -112,7 +112,7 @@ final class ContactAvatarImportUseCase {
                 if let error = outcome.error {
                     failureCount += 1
                     errors.append(String(
-                        format: NSLocalizedString("Failed to process contact %@: %@", comment: ""),
+                        format: String(localized: "Failed to process contact %@: %@"),
                         outcome.contactName,
                         error.localizedDescription
                     ))
@@ -166,7 +166,7 @@ final class ContactAvatarImportUseCase {
                             throw NSError(
                                 domain: "AvatarError",
                                 code: 6,
-                                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Contact data could not be loaded", comment: "")]
+                                userInfo: [NSLocalizedDescriptionKey: String(localized: "Contact data could not be loaded")]
                             )
                         }()
 
@@ -183,7 +183,7 @@ final class ContactAvatarImportUseCase {
 
                     guard !imageData.isEmpty else {
                         failureCount += 1
-                        errors.append(String(format: NSLocalizedString("Could not get valid image data: %@", comment: ""), contactName))
+                        errors.append(String(format: String(localized: "Could not get valid image data: %@"), contactName))
                         continue
                     }
 
@@ -199,7 +199,7 @@ final class ContactAvatarImportUseCase {
                     }
                 } catch {
                     failureCount += 1
-                    errors.append(String(format: NSLocalizedString("Failed to process contact %@: %@", comment: ""), contactName, error.localizedDescription))
+                    errors.append(String(format: String(localized: "Failed to process contact %@: %@"), contactName, error.localizedDescription))
                 }
             }
 
@@ -227,7 +227,7 @@ final class ContactAvatarImportUseCase {
         } else if !name.isEmpty {
             return name
         } else {
-            return NSLocalizedString("Unknown Contact", comment: "")
+            return String(localized: "Unknown Contact")
         }
     }
 

@@ -40,7 +40,7 @@ struct ContactListView: View {
                             UIPasteboard.general.string = valueToCopy
                             HapticManager.success()
                         } label: {
-                            Label(NSLocalizedString("Copy Pinyin", comment: ""), systemImage: "doc.on.doc")
+                            Label("Copy Pinyin", systemImage: "doc.on.doc")
                         }
                         .tint(.blue)
                     }
@@ -50,12 +50,12 @@ struct ContactListView: View {
         .listStyle(.insetGrouped)
         .scrollEdgeEffectStyle(.soft, for: .all)
         .swipeActionsContainer()
-        .navigationTitle(NSLocalizedString("Contact List", comment: ""))
+        .navigationTitle("Contact List")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $searchText,
             placement: .automatic,
-            prompt: NSLocalizedString("Search contacts, companies or pinyin", comment: "")
+            prompt: String(localized: "Search contacts, companies or pinyin")
         )
         .searchToolbarBehavior(.minimize)
         .overlay {

@@ -56,8 +56,8 @@ final class DuplicateContactManager {
         let selectedTypes = selectedDuplicateTypes
         let coordinator = batchCoordinator
         let taskID = coordinator.beginTask(
-            title: NSLocalizedString("Duplicate Detection", comment: ""),
-            subtitle: NSLocalizedString("Scanning contacts...", comment: ""),
+            title: String(localized: "Duplicate Detection"),
+            subtitle: String(localized: "Scanning contacts..."),
             totalCount: 100
         ) { [weak self] in
             self?.cancelDetection()
@@ -127,8 +127,8 @@ final class DuplicateContactManager {
 
         let coordinator = batchCoordinator
         let taskID = coordinator.beginTask(
-            title: NSLocalizedString("Delete Selected Duplicates", comment: ""),
-            subtitle: NSLocalizedString("Preparing...", comment: ""),
+            title: String(localized: "Delete Selected Duplicates"),
+            subtitle: String(localized: "Preparing..."),
             totalCount: total
         ) { [weak self] in
             self?.cancelDeletion()
@@ -254,7 +254,7 @@ final class DuplicateContactManager {
 
     private func errorMessage(for error: Error?) -> String {
         guard let error else {
-            return NSLocalizedString("Unknown error", comment: "")
+            return String(localized: "Unknown error")
         }
         if let contactError = error as? ContactError {
             return contactError.localizedDescription
@@ -279,7 +279,7 @@ final class DuplicateContactManager {
             return contact.organizationName
         }
 
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 
     private func removeDeletedContactsFromResult(deletedContacts: [ContactResult]) {

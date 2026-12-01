@@ -24,7 +24,7 @@ struct ImportConfirmationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "")) {
+                    Button("Cancel") {
                         dismiss()
                     }
                     .disabled(isConfirming)
@@ -52,7 +52,7 @@ struct ImportConfirmationSheet: View {
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(NSLocalizedString("Review Before Writing", comment: ""))
+                    Text("Review Before Writing")
                         .font(.headline)
 
                     Text(state.primarySummary)
@@ -69,20 +69,20 @@ struct ImportConfirmationSheet: View {
     private var detailPanel: some View {
         GlassSectionCard(cornerRadius: 24, padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(NSLocalizedString("Import Scope", comment: ""))
+                Text("Import Scope")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                     GridRow {
                         GlassMetricBadge(
-                            title: NSLocalizedString("Mode", comment: ""),
+                            title: String(localized: "Mode"),
                             value: state.modeTitle,
                             systemImage: state.importMode.systemImageName,
                             tint: .blue
                         )
                         GlassMetricBadge(
-                            title: NSLocalizedString("Contacts", comment: ""),
+                            title: String(localized: "Contacts"),
                             value: "\(state.contactCount)",
                             systemImage: "person.2.fill",
                             tint: .teal
@@ -90,13 +90,13 @@ struct ImportConfirmationSheet: View {
                     }
                     GridRow {
                         GlassMetricBadge(
-                            title: NSLocalizedString("Avatars", comment: ""),
+                            title: String(localized: "Avatars"),
                             value: "\(state.uniqueAvatarCount)",
                             systemImage: "photo.stack",
                             tint: .purple
                         )
                         GlassMetricBadge(
-                            title: NSLocalizedString("Package", comment: ""),
+                            title: String(localized: "Package"),
                             value: state.packageSummary,
                             systemImage: "archivebox.fill",
                             tint: .orange
@@ -112,7 +112,7 @@ struct ImportConfirmationSheet: View {
         if state.previewNames.isEmpty == false {
             GlassSectionCard(cornerRadius: 24, padding: 16) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(NSLocalizedString("First Contacts", comment: ""))
+                    Text("First Contacts")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
 
@@ -144,10 +144,10 @@ struct ImportConfirmationSheet: View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(NSLocalizedString("This will update Contacts", comment: ""))
+                    Text("This will update Contacts")
                         .font(.subheadline.weight(.semibold))
 
-                    Text(NSLocalizedString("You can cancel now or confirm the write operation.", comment: ""))
+                    Text("You can cancel now or confirm the write operation.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -166,7 +166,7 @@ struct ImportConfirmationSheet: View {
                             Image(systemName: "square.and.arrow.down.fill")
                         }
 
-                        Text(NSLocalizedString("Import", comment: ""))
+                        Text("Import")
                             .font(.subheadline.weight(.semibold))
                     }
                     .padding(.horizontal, 6)

@@ -85,10 +85,10 @@ final class ImportVCardViewModel {
         isImporting = true
         importProgress = 0
         importTotal = 0
-        importPhase = NSLocalizedString("Downloading...", comment: "")
+        importPhase = String(localized: "Downloading...")
 
         let taskID = batchCoordinator.beginTask(
-            title: NSLocalizedString("China Yellow Pages", comment: ""),
+            title: String(localized: "China Yellow Pages"),
             subtitle: importPhase,
             totalCount: 0
         ) { [weak self] in
@@ -151,7 +151,7 @@ final class ImportVCardViewModel {
             }
 
             try Task.checkCancellation()
-            importPhase = NSLocalizedString("Importing contacts...", comment: "")
+            importPhase = String(localized: "Importing contacts...")
             batchCoordinator.updateTask(id: taskID, processedCount: 0, totalCount: 0, subtitle: importPhase)
 
             let outcome = try await service.importContactsDetailedWithProgress(from: data) { [weak self] current, total in
@@ -182,31 +182,31 @@ final class ImportVCardViewModel {
             await presentAlertSafely(String(localized: "no_data_received"), tone: .info)
         } catch VCardImportError.noContacts {
             endImportState()
-            await presentAlertSafely(localized("No Contacts Found"), tone: .info)
+            await presentAlertSafely(String(localized: "No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
             endImportState()
-            await presentAlertSafely(localized("Permission Denied"), tone: .permission)
+            await presentAlertSafely(String(localized: "Permission Denied"), tone: .permission)
         } catch let error as VCardImportError {
             endImportState()
             await presentAlertSafely(error.localizedDescription, tone: .error)
         } catch {
             endImportState()
-            await presentAlertSafely(localizedFormat("Import Failed", error.localizedDescription))
+            await presentAlertSafely(String(format: String(localized: "Import Failed"), error.localizedDescription))
         }
     }
 
     func importFromEnteredURL() async {
         let trimmedURL = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmedURL), !trimmedURL.isEmpty else {
-            presentAlert(localized("Invalid URL"))
+            presentAlert(String(localized: "Invalid URL"))
             return
         }
 
         await importFromRemoteURL(
             url,
-            emptyDataMessage: localized("No Data"),
+            emptyDataMessage: String(localized: "No Data"),
             downloadFailureMessage: { error in
-                localizedFormat("Download Failed", error.localizedDescription)
+                String(format: String(localized: "Download Failed"), error.localizedDescription)
             }
         )
     }
@@ -221,15 +221,15 @@ final class ImportVCardViewModel {
             let outcome = try await service.importContactsDetailed(fromFileURL: fileURL)
             showImportSuccess(outcome)
         } catch VCardImportError.emptyFile {
-            presentAlert(localized("Empty File"), tone: .info)
+            presentAlert(String(localized: "Empty File"), tone: .info)
         } catch VCardImportError.noContacts {
-            presentAlert(localized("No Contacts Found"), tone: .info)
+            presentAlert(String(localized: "No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
-            presentAlert(localized("Permission Denied"), tone: .permission)
+            presentAlert(String(localized: "Permission Denied"), tone: .permission)
         } catch let error as VCardImportError {
             presentAlert(error.localizedDescription, tone: .error)
         } catch {
-            presentAlert(localizedFormat("Import Failed", error.localizedDescription))
+            presentAlert(String(format: String(localized: "Import Failed"), error.localizedDescription))
         }
     }
 
@@ -247,15 +247,15 @@ final class ImportVCardViewModel {
             let deletedCount = try await service.deleteEmptyNameContacts()
             if deletedCount > 0 {
                 presentAlert(
-                    localizedFormat("Successfully deleted %d contacts", deletedCount),
+                    String(format: String(localized: "Successfully deleted %d contacts"), deletedCount),
                     tone: .success
                 )
             } else {
-                presentAlert(localized("No matching contacts found"), tone: .info)
+                presentAlert(String(localized: "No matching contacts found"), tone: .info)
             }
         } catch {
             presentAlert(
-                localizedFormat("Delete failed: %@", error.localizedDescription),
+                String(format: String(localized: "Delete failed: %@"), error.localizedDescription),
                 tone: .error
             )
         }
@@ -289,13 +289,13 @@ final class ImportVCardViewModel {
         } catch VCardImportError.emptyData {
             presentAlert(emptyDataMessage, tone: .info)
         } catch VCardImportError.noContacts {
-            presentAlert(localized("No Contacts Found"), tone: .info)
+            presentAlert(String(localized: "No Contacts Found"), tone: .info)
         } catch VCardImportError.permissionDenied {
-            presentAlert(localized("Permission Denied"), tone: .permission)
+            presentAlert(String(localized: "Permission Denied"), tone: .permission)
         } catch let error as VCardImportError {
             presentAlert(error.localizedDescription, tone: .error)
         } catch {
-            presentAlert(localizedFormat("Import Failed", error.localizedDescription))
+            presentAlert(String(format: String(localized: "Import Failed"), error.localizedDescription))
         }
     }
 
@@ -323,18 +323,18 @@ final class ImportVCardViewModel {
             do {
                 let granted = try await service.requestAccess()
                 if !granted {
-                    await showAccessAlert(localized("Permission Denied"), tone: .permission)
+                    await showAccessAlert(String(localized: "Permission Denied"), tone: .permission)
                 }
                 return granted
             } catch {
-                await showAccessAlert(localizedFormat("Access Error", error.localizedDescription), tone: .error)
+                await showAccessAlert(String(format: String(localized: "Access Error"), error.localizedDescription), tone: .error)
                 return false
             }
         case .denied, .restricted:
-            await showAccessAlert(localized("Permission Denied"), tone: .permission)
+            await showAccessAlert(String(localized: "Permission Denied"), tone: .permission)
             return false
         @unknown default:
-            await showAccessAlert(localized("Permission Denied"), tone: .permission)
+            await showAccessAlert(String(localized: "Permission Denied"), tone: .permission)
             return false
         }
     }
@@ -344,9 +344,9 @@ final class ImportVCardViewModel {
             importedContacts = outcome.contacts
         }
         if outcome.importedToGroup {
-            presentAlert(localizedFormat("Import Success", outcome.contacts.count), tone: .success)
+            presentAlert(String(format: String(localized: "Import Success"), outcome.contacts.count), tone: .success)
         } else {
-            let base = localizedFormat("Successfully imported %d contacts", outcome.contacts.count)
+            let base = String(format: String(localized: "Successfully imported %d contacts"), outcome.contacts.count)
             let note = String(localized: "vcard_import_no_group_fallback_note")
             presentAlert("\(base)\n\(note)", tone: .success)
         }
@@ -356,13 +356,5 @@ final class ImportVCardViewModel {
         alertMessage = message
         alertTone = tone
         showAlert = true
-    }
-
-    private func localized(_ key: String) -> String {
-        NSLocalizedString(key, comment: "")
-    }
-
-    private func localizedFormat(_ key: String, _ arguments: CVarArg...) -> String {
-        String(format: NSLocalizedString(key, comment: ""), arguments: arguments)
     }
 }

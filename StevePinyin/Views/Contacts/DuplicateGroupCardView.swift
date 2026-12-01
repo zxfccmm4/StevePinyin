@@ -8,11 +8,11 @@ struct DuplicateResultsSummaryCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(duplicateManager.duplicateResult.duplicateGroups.count) \(NSLocalizedString("Duplicate Groups", comment: ""))")
+                        Text("\(duplicateManager.duplicateResult.duplicateGroups.count) \(String(localized: "Duplicate Groups"))")
                             .font(.headline)
                             .monospacedDigit()
 
-                        Text("\(duplicateManager.duplicateResult.totalDuplicates) \(NSLocalizedString("Total Duplicates", comment: ""))")
+                        Text("\(duplicateManager.duplicateResult.totalDuplicates) \(String(localized: "Total Duplicates"))")
                             .font(.footnote)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
@@ -36,14 +36,14 @@ struct DuplicateResultsSummaryCard: View {
 
                 HStack(spacing: 10) {
                     GlassMetricBadge(
-                        title: NSLocalizedString("Duplicate Groups", comment: ""),
+                        title: String(localized: "Duplicate Groups"),
                         value: "\(duplicateManager.duplicateResult.duplicateGroups.count)",
                         systemImage: "square.stack.3d.up.fill",
                         tint: .orange
                     )
 
                     GlassMetricBadge(
-                        title: NSLocalizedString("Selected", comment: ""),
+                        title: String(localized: "Selected"),
                         value: "\(duplicateManager.duplicateResult.selectedCount)",
                         systemImage: "checkmark.circle.fill",
                         tint: .red
@@ -187,8 +187,8 @@ struct DuplicateSelectionMenu: View {
             Button(action: onToggleAll) {
                 Label(
                     isAllSelected
-                        ? NSLocalizedString("Deselect All", comment: "")
-                        : NSLocalizedString("Select All", comment: ""),
+                        ? String(localized: "Deselect All")
+                        : String(localized: "Select All"),
                     systemImage: isAllSelected ? "minus.circle" : "checkmark.circle.fill"
                 )
             }
@@ -198,13 +198,13 @@ struct DuplicateSelectionMenu: View {
             Button {
                 onSelectMode(.selectOthersToDelete)
             } label: {
-                Label(NSLocalizedString("Keep First, Select Others", comment: ""), systemImage: "checkmark.circle")
+                Label("Keep First, Select Others", systemImage: "checkmark.circle")
             }
 
             Button {
                 onSelectMode(.selectFirstToDelete)
             } label: {
-                Label(NSLocalizedString("Select First to Delete", comment: ""), systemImage: "1.circle")
+                Label("Select First to Delete", systemImage: "1.circle")
             }
         } label: {
             HStack(spacing: 5) {
@@ -214,8 +214,8 @@ struct DuplicateSelectionMenu: View {
 
                 Text(
                     isAllSelected
-                        ? NSLocalizedString("Deselect All", comment: "")
-                        : NSLocalizedString("Select All", comment: "")
+                        ? String(localized: "Deselect All")
+                        : String(localized: "Select All")
                 )
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)

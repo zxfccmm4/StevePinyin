@@ -31,7 +31,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitleHeader(NSLocalizedString("Selection Studio", comment: "")) {
+            SectionTitleHeader(String(localized: "Selection Studio")) {
                 Button {
                     withAnimation(.snappy(duration: 0.25)) {
                         downloadURLFieldVisible.toggle()
@@ -39,8 +39,8 @@ struct ImportAvatarSelectionSection: View, Equatable {
                 } label: {
                     Label(
                         downloadURLFieldVisible
-                            ? NSLocalizedString("Close", comment: "")
-                            : NSLocalizedString("Download New", comment: ""),
+                            ? String(localized: "Close")
+                            : String(localized: "Download New"),
                         systemImage: downloadURLFieldVisible ? "xmark" : "arrow.down.circle"
                     )
                     .font(.caption.weight(.semibold))
@@ -68,10 +68,10 @@ struct ImportAvatarSelectionSection: View, Equatable {
         ImportSubpanel {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(NSLocalizedString("Quick Download", comment: ""))
+                    Text("Quick Download")
                         .font(.headline)
 
-                    Text(NSLocalizedString("Paste a package link and pull it straight into your active library.", comment: ""))
+                    Text("Paste a package link and pull it straight into your active library.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -81,7 +81,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
                         .foregroundStyle(.secondary)
 
                     TextField(
-                        NSLocalizedString("Enter package URL", comment: ""),
+                        "Enter package URL",
                         text: Binding(
                             get: { state.urlString },
                             set: setURLString
@@ -113,7 +113,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
                             downloadURLFieldVisible = false
                         }
                     } label: {
-                        Text(NSLocalizedString("Dismiss", comment: ""))
+                        Text("Dismiss")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -124,7 +124,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
                     Button {
                         downloadPackage()
                     } label: {
-                        Label(NSLocalizedString("Download", comment: ""), systemImage: "arrow.down.circle.fill")
+                        Label("Download", systemImage: "arrow.down.circle.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -144,10 +144,10 @@ struct ImportAvatarSelectionSection: View, Equatable {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(NSLocalizedString("single_avatar_title", comment: ""))
+                            Text("single_avatar_title")
                                 .font(.headline)
 
-                            Text(NSLocalizedString("Choose one icon to apply across every matched contact.", comment: ""))
+                            Text("Choose one icon to apply across every matched contact.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -183,9 +183,9 @@ struct ImportAvatarSelectionSection: View, Equatable {
         } else {
             ImportEmptyStateView(
                 icon: "person.crop.circle.badge.questionmark",
-                message: NSLocalizedString("No icons available", comment: ""),
+                message: String(localized: "No icons available"),
                 action: showPackageSelector,
-                actionLabel: NSLocalizedString("Select Package", comment: "")
+                actionLabel: String(localized: "Select Package")
             )
         }
     }
@@ -197,10 +197,10 @@ struct ImportAvatarSelectionSection: View, Equatable {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(NSLocalizedString("Manual Assignment", comment: ""))
+                            Text("Manual Assignment")
                                 .font(.headline)
 
-                            Text(NSLocalizedString("Open the picker and decide avatar-by-avatar for the contacts that still need artwork.", comment: ""))
+                            Text("Open the picker and decide avatar-by-avatar for the contacts that still need artwork.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -209,7 +209,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
 
                         GlassInfoChip(
                             title: state.contactsNeedingSelectionCount == 0
-                                ? NSLocalizedString("Ready", comment: "")
+                                ? String(localized: "Ready")
                                 : "\(state.manualSelectionsCount)/\(state.contactsNeedingSelectionCount)",
                             systemImage: "hand.tap.fill",
                             tint: .orange
@@ -219,7 +219,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
                     if state.contactsNeedingSelectionCount > 0 {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text(NSLocalizedString("Selections", comment: ""))
+                                Text("Selections")
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -245,7 +245,7 @@ struct ImportAvatarSelectionSection: View, Equatable {
                         HapticManager.medium()
                         startMatching()
                     } label: {
-                        Label(NSLocalizedString("Select Avatars for Contacts", comment: ""), systemImage: "hand.point.up.fill")
+                        Label("Select Avatars for Contacts", systemImage: "hand.point.up.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
@@ -272,9 +272,9 @@ struct ImportAvatarSelectionSection: View, Equatable {
         } else {
             ImportEmptyStateView(
                 icon: "person.crop.circle.badge.questionmark",
-                message: NSLocalizedString("No icons available", comment: ""),
+                message: String(localized: "No icons available"),
                 action: showPackageSelector,
-                actionLabel: NSLocalizedString("Select Package", comment: "")
+                actionLabel: String(localized: "Select Package")
             )
         }
     }
@@ -286,10 +286,10 @@ struct ImportAvatarSelectionSection: View, Equatable {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(NSLocalizedString("Sequential Flow", comment: ""))
+                            Text("Sequential Flow")
                                 .font(.headline)
 
-                            Text(NSLocalizedString("Icons cycle through the active pack in order, giving each matched contact a different look.", comment: ""))
+                            Text("Icons cycle through the active pack in order, giving each matched contact a different look.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -338,9 +338,9 @@ struct ImportAvatarSelectionSection: View, Equatable {
         } else {
             ImportEmptyStateView(
                 icon: "person.crop.circle.badge.questionmark",
-                message: NSLocalizedString("No icons available", comment: ""),
+                message: String(localized: "No icons available"),
                 action: showPackageSelector,
-                actionLabel: NSLocalizedString("Select Package", comment: "")
+                actionLabel: String(localized: "Select Package")
             )
         }
     }

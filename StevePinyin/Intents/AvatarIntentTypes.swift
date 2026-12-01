@@ -134,13 +134,13 @@ enum StevePinyinIntentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .contactAccessDenied:
-            return NSLocalizedString("Contacts permission is required before this shortcut can run.", comment: "")
+            return String(localized: "Contacts permission is required before this shortcut can run.")
         case .noAvatarPackageAvailable:
-            return NSLocalizedString("Please add an avatar package in StevePinyin first.", comment: "")
+            return String(localized: "Please add an avatar package in StevePinyin first.")
         case .selectedPackageMissing:
-            return NSLocalizedString("The selected avatar package could not be found.", comment: "")
+            return String(localized: "The selected avatar package could not be found.")
         case .modeRequiresInAppReview:
-            return NSLocalizedString("This mode needs in-app review before matching can run.", comment: "")
+            return String(localized: "This mode needs in-app review before matching can run.")
         }
     }
 }

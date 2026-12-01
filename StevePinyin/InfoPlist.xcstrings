@@ -1,0 +1,53 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSContactsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin needs access to Contacts to add pinyin, T9 indexes, and avatars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin が連絡先にピンイン、T9 検索インデックス、アバターを追加するには、連絡先へのアクセス許可が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin이 연락처에 병음, T9 검색 인덱스 및 아바타를 추가하려면 연락처 접근 권한이 필요합니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin 需要存取你的通訊錄，以新增聯絡人拼音、T9 索引及頭像。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin 需要访问你的通讯录，以添加联系人拼音、T9 索引和头像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin 需要存取你的聯絡人，以新增聯絡人拼音、T9 索引和頭像。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StevePinyin 需要存取你的聯絡人，以新增聯絡人拼音、T9 索引和頭像。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

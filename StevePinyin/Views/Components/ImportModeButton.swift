@@ -60,17 +60,17 @@ struct ImportModeButton: View {
 
     private var title: String {
         switch mode {
-        case .single: NSLocalizedString("single_avatar_title", comment: "")
-        case .sequential: NSLocalizedString("sequential_avatar_title", comment: "")
-        case .manual: NSLocalizedString("manual_avatar_title", comment: "")
+        case .single: String(localized: "single_avatar_title")
+        case .sequential: String(localized: "sequential_avatar_title")
+        case .manual: String(localized: "manual_avatar_title")
         }
     }
 
     private var description: String {
         switch mode {
-        case .single: NSLocalizedString("single_avatar_description", comment: "")
-        case .sequential: NSLocalizedString("sequential_avatar_description", comment: "")
-        case .manual: NSLocalizedString("manual_avatar_description", comment: "")
+        case .single: String(localized: "single_avatar_description")
+        case .sequential: String(localized: "sequential_avatar_description")
+        case .manual: String(localized: "manual_avatar_description")
         }
     }
 }

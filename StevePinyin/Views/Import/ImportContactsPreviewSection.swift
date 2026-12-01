@@ -13,13 +13,13 @@ struct ImportContactsPreviewSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitleHeader(NSLocalizedString("Contact Preview", comment: "")) {
+            SectionTitleHeader(String(localized: "Contact Preview")) {
                 if viewModel.contacts.isEmpty == false {
                     Button {
                         HapticManager.light()
                         Task { try? await viewModel.loadContacts(forceReload: true) }
                     } label: {
-                        Label(NSLocalizedString("Refresh", comment: ""), systemImage: "arrow.clockwise")
+                        Label("Refresh", systemImage: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.glass)
@@ -32,9 +32,9 @@ struct ImportContactsPreviewSection: View {
             } else if viewModel.contacts.isEmpty {
                 ImportEmptyStateView(
                     icon: "person.slash",
-                    message: NSLocalizedString("No contacts found or permission denied", comment: ""),
+                    message: String(localized: "No contacts found or permission denied"),
                     action: reloadContacts,
-                    actionLabel: NSLocalizedString("Grant Access", comment: "")
+                    actionLabel: String(localized: "Grant Access")
                 )
             } else {
                 previewPanel
@@ -50,10 +50,10 @@ struct ImportContactsPreviewSection: View {
                     .controlSize(.regular)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(NSLocalizedString("Loading contacts...", comment: ""))
+                    Text("Loading contacts...")
                         .font(.subheadline.weight(.semibold))
 
-                    Text(NSLocalizedString("Checking your address book and finding contacts that still need avatars.", comment: ""))
+                    Text("Checking your address book and finding contacts that still need avatars.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -68,15 +68,15 @@ struct ImportContactsPreviewSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
                             contactsWithoutAvatars.isEmpty
-                                ? NSLocalizedString("All Set", comment: "")
-                                : NSLocalizedString("Pending Contacts", comment: "")
+                                ? String(localized: "All Set")
+                                : String(localized: "Pending Contacts")
                         )
                         .font(.headline)
 
                         Text(
                             contactsWithoutAvatars.isEmpty
-                                ? NSLocalizedString("Every loaded contact already has an avatar, so you can switch modes or refresh anytime.", comment: "")
-                                : NSLocalizedString("These contacts will be affected by the next import, so you can inspect a few before continuing.", comment: "")
+                                ? String(localized: "Every loaded contact already has an avatar, so you can switch modes or refresh anytime.")
+                                : String(localized: "These contacts will be affected by the next import, so you can inspect a few before continuing.")
                         )
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -113,7 +113,7 @@ struct ImportContactsPreviewSection: View {
                         } label: {
                             Label(
                                 String(
-                                    format: NSLocalizedString("Review All %d Contacts", comment: ""),
+                                    format: String(localized: "Review All %d Contacts"),
                                     contactsWithoutAvatars.count
                                 ),
                                 systemImage: "list.bullet.rectangle.portrait"
@@ -132,7 +132,7 @@ struct ImportContactsPreviewSection: View {
                             .font(.title3)
                             .foregroundStyle(.green)
 
-                        Text(NSLocalizedString("All contacts already have avatars", comment: ""))
+                        Text("All contacts already have avatars")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.secondary)
                     }

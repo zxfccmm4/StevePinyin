@@ -51,7 +51,7 @@ struct ContactSpotlightCard: View {
 
                 HStack(spacing: 10) {
                     Button(action: action) {
-                        Label(NSLocalizedString("Avatar Picker", comment: ""), systemImage: "hand.tap.fill")
+                        Label("Avatar Picker", systemImage: "hand.tap.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 4)
@@ -127,13 +127,13 @@ struct ContactSelectionRow: View {
 
                     Spacer(minLength: 4)
 
-                    Button(NSLocalizedString("Change", comment: ""), action: onSelectAvatar)
+                    Button("Change", action: onSelectAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glass)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
 
-                    Button(NSLocalizedString("Remove", comment: ""), role: .destructive, action: onRemoveAvatar)
+                    Button("Remove", role: .destructive, action: onRemoveAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glass)
                         .buttonBorderShape(.capsule)
@@ -157,7 +157,7 @@ struct ContactSelectionRow: View {
 
                     Spacer(minLength: 0)
 
-                    Button(NSLocalizedString("Select Avatar", comment: ""), action: onSelectAvatar)
+                    Button("Select Avatar", action: onSelectAvatar)
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.glassProminent)
                         .buttonBorderShape(.capsule)
@@ -186,7 +186,7 @@ extension CNContact {
         let hasOrganization = isKeyAvailable(CNContactOrganizationNameKey) && !organizationName.isEmpty
         if hasOrganization { return organizationName }
         if !name.isEmpty { return name }
-        return NSLocalizedString("Unknown Contact", comment: "")
+        return String(localized: "Unknown Contact")
     }
 
     var manualSheetSecondaryLine: String? {
