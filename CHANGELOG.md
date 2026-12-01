@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.4] - 2026-12-01
+
+### Fixed
+- **修复真机 Release 模式下批量导入头像闪退（`swift::AsyncTask::completeFuture` → `__cxa_pure_virtual` / `SIGABRT`）。** 规避 Swift 6.3/6.4 在 `-O` 优化下的 LLVM DSE 编译缺陷（`swiftlang/swift#92698` / `#93208`）：将 `ContactAvatarImportUseCase.resolveImageData` 中的 `withTaskGroup` 由 `do/catch` 返回元组改为命名 `Sendable` 结构体 `ResolvedIconData` 与独立单返回异步方法，并补齐 `Icon` / `AvatarImageDataResolving` 的 `Sendable` 约束。
+- **加固其余泛型异步闭包并补充 `-O` 回归测试。** 将 `AvatarThumbnailStore` 与 `AvatarPackageService` 中多分支 `Task` / `PerformanceMonitor` 泛型闭包抽离为具体异步方法，并在 `ContactAvatarImportUseCaseTests` 增加并发延迟 24 图标回归测试，确保 `-O -wmo` 与 Debug 全部通过。
+
 ## [3.0.3] - 2026-12-01
 
 ### Added
