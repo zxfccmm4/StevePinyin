@@ -144,6 +144,52 @@ struct WhatsNewCatalog: Sendable {
     static var `default`: WhatsNewCatalog {
         WhatsNewCatalog(releases: [
             WhatsNewRelease(
+                version: "3.0.4",
+                releaseNotesURL: releasesBaseURL,
+                features: [
+                    WhatsNewFeature(
+                        id: "v3.0.4-offline-yellow-pages",
+                        symbolName: "person.text.rectangle.fill",
+                        accent: .orange,
+                        title: String(localized: "whats_new_v3_latest_yellow_pages_title"),
+                        summary: String(localized: "whats_new_v3_latest_yellow_pages_summary"),
+                        platform: .all
+                    ),
+                    WhatsNewFeature(
+                        id: "v3.0.4-resilient-avatar-import",
+                        symbolName: "person.crop.circle.badge.checkmark",
+                        accent: .indigo,
+                        title: String(localized: "whats_new_v3_latest_avatar_title"),
+                        summary: String(localized: "whats_new_v3_latest_avatar_summary"),
+                        platform: .all
+                    ),
+                    WhatsNewFeature(
+                        id: "v3.0.4-liquid-glass-interactions",
+                        symbolName: "sparkles",
+                        accent: .blue,
+                        title: String(localized: "whats_new_v3_latest_glass_title"),
+                        summary: String(localized: "whats_new_v3_latest_glass_summary"),
+                        platform: .all
+                    ),
+                    WhatsNewFeature(
+                        id: "v3.0.4-pinyin-t9-duplicates",
+                        symbolName: "character.book.closed.fill",
+                        accent: .teal,
+                        title: String(localized: "whats_new_v3_latest_pinyin_title"),
+                        summary: String(localized: "whats_new_v3_latest_pinyin_summary"),
+                        platform: .all
+                    ),
+                    WhatsNewFeature(
+                        id: "v3.0.4-localization-privacy",
+                        symbolName: "lock.shield.fill",
+                        accent: .green,
+                        title: String(localized: "whats_new_v3_latest_localization_title"),
+                        summary: String(localized: "whats_new_v3_latest_localization_summary"),
+                        platform: .all
+                    )
+                ]
+            ),
+            WhatsNewRelease(
                 version: "3.0",
                 releaseNotesURL: releasesBaseURL,
                 features: [

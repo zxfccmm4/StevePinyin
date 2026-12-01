@@ -58,17 +58,21 @@ struct WhatsNewTests {
 
     @Test("默认目录提供 4–5 条精选亮点且所有 SF Symbols 有效")
     func defaultCatalogProvidesCuratedValidFeatures() throws {
-        let resolved = try #require(WhatsNewCatalog.default.resolvedContent(for: "3.0", platform: .mobile))
-        #expect((4 ... 5).contains(resolved.features.count))
-        #expect(resolved.release.releaseNotesURL.scheme == "https")
+        let versionsToVerify = ["3.0.4", "3.0"]
+        for version in versionsToVerify {
+            let resolved = try #require(WhatsNewCatalog.default.resolvedContent(for: version, platform: .mobile))
+            #expect(resolved.release.version == version)
+            #expect((4 ... 5).contains(resolved.features.count))
+            #expect(resolved.release.releaseNotesURL.scheme == "https")
 
-        let distinctAccents = Set(resolved.features.map(\.accent))
-        #expect(distinctAccents.count == resolved.features.count)
+            let distinctAccents = Set(resolved.features.map(\.accent))
+            #expect(distinctAccents.count == resolved.features.count)
 
-        for feature in resolved.features {
-            #expect(!feature.title.isEmpty)
-            #expect(!feature.summary.isEmpty)
-            #expect(UIImage(systemName: feature.symbolName) != nil, "Invalid SF Symbol: \(feature.symbolName)")
+            for feature in resolved.features {
+                #expect(!feature.title.isEmpty)
+                #expect(!feature.summary.isEmpty)
+                #expect(UIImage(systemName: feature.symbolName) != nil, "Invalid SF Symbol: \(feature.symbolName)")
+            }
         }
     }
 

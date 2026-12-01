@@ -29501,6 +29501,466 @@
         }
       }
     },
+    "whats_new_v3_latest_avatar_summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming contact batches, bounded memory caching, jsDelivr mirror fallback, and on-device Apple Intelligence picks."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分割ストリーミング書込と上限付きキャッシュで安定性を高め、jsDelivr ミラーや端末内 AI 推薦に対応します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "청크 스트리밍 저장과 제한된 메모리 캐시로 안정성을 높이고, jsDelivr 미러 전환 및 온디바이스 AI 추천을 제공합니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分塊串流寫入與有界記憶體快取防閃退，支援 jsDelivr 鏡像回退、按需解析與本機 AI 推薦。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分块流式写入与有界内存缓存防闪退，支持 jsDelivr 镜像回退、按需解析及本地 AI 智能推荐。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分塊串流寫入與有界記憶體快取防閃退，支援 jsDelivr 鏡像回退、按需解析與本機 AI 推薦。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分塊串流寫入與有界記憶體快取防閃退，支援 jsDelivr 鏡像回退、按需解析與本機 AI 推薦。"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_avatar_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resilient Batch Avatar Import"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安定した一括アバター適用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안정적인 일괄 아바타 적용"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穩定批次頭像與鏡像加速"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高稳批量头像与镜像加速"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穩定批次頭像與鏡像加速"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穩定批次頭像與鏡像加速"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_glass_summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refined StudioPalette Light and Dark surfaces, a floating task progress bar, and smoother modal transitions."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明暗両対応の StudioPalette デザイン、フローティング進捗バー、安定したシート遷移へ刷新しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이트·다크 StudioPalette 디자인과 플로팅 진행 바를 적용하고 시트·줌 전환 안정성을 개선했습니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "煥新 StudioPalette 明暗視覺、安全懸浮進度條及更穩定的彈窗與縮放轉場體驗。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "焕新 StudioPalette 明暗视觉、安全悬浮进度条及更稳定的弹窗与缩放转场体验。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "煥新 StudioPalette 明暗視覺、安全懸浮進度條及更穩定的彈窗與縮放轉場體驗。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "煥新 StudioPalette 明暗視覺、安全懸浮進度條及更穩定的彈窗與縮放轉場體驗。"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_glass_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass & Fluid Sheets"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass と滑らかな操作"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass 및 매끄러운 전환"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass 與流暢互動"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass 与流畅交互"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass 與流暢互動"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass 與流暢互動"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_localization_summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% on-device execution with Siri Shortcuts, MetricKit diagnostics, and full 7-locale coverage including permission prompts."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全処理を端末内で完結し、Siri ショートカットや性能診断、連絡先権限文言を含む7言語を完全サポートします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 처리를 기기 내에서 오프라인으로 실행하며 Siri 단축어·성능 진단·권한 안내까지 7개 언어를 지원합니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% 裝置端離線處理並支援 Siri 捷徑與效能診斷，涵蓋通訊錄權限提示在內的 7 個語言區域。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% 设备端离线处理并支持 Siri 快捷指令与性能诊断，覆盖含通讯录权限提示在内的 7 个语言区域。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% 裝置端離線處理並支援 Siri 捷徑與效能診斷，涵蓋通訊錄權限提示在內的 7 個語言區域。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% 裝置端離線處理並支援 Siri 捷徑與效能診斷，涵蓋通訊錄權限提示在內的 7 個語言區域。"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_localization_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-Locale Localization & Privacy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7言語完全対応と端末内プライバシー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7개 언어 완전 지원 및 개인정보 보호"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全鏈路 7 語言與本機隱私"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全链路 7 语言与本地隐私"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全鏈路 7 語言與本機隱私"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全鏈路 7 語言與本機隱私"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_pinyin_summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accurate polyphonic surname and company pinyin, Phone keypad T9 indexing, and multi-field duplicate merging."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字の姓や会社名の高精度ピンイン、T9 ダイヤル検索、多角的な重複連絡先マージを提供します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음자 성씨와 회사명 정밀 병음, 전화 키패드 T9 색인 생성, 다차원 중복 연락처 병합을 지원합니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精準標註多音字姓氏與公司拼音、產生電話撥號鍵盤 T9 索引，並支援多維度合併重複聯絡人。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精准标注多音字姓氏与公司拼音、生成电话拨号盘 T9 索引，并支持多维检测合并重复联系人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精準標註多音字姓氏與公司拼音、產生電話撥號鍵盤 T9 索引，並支援多維度合併重複聯絡人。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精準標註多音字姓氏與公司拼音、產生電話撥號鍵盤 T9 索引，並支援多維度合併重複聯絡人。"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_pinyin_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heteronym Pinyin & T9 Search"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字ピンイン・T9・重複統合"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음자 병음·T9 검색·중복 병합"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字拼音、T9 與合併重複"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字拼音、T9 与去重"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字拼音、T9 與合併重複"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多音字拼音、T9 與合併重複"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_yellow_pages_summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundles 195 official China yellow-page contacts offline with multi-mirror fallback and writable-container recovery."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "195件の公式中国イエローページを内蔵し、マルチミラー切替と書き込み先自動回復に対応します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공식 중국 옐로페이지 195건을 내장해 오프라인 가져오기를 지원하며, 다중 미러 전환과 저장 컨테이너 자동 복구를 제공합니다."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內置 195 筆官方中國黃頁離線資料，支援多鏡像自動回退與唯讀通訊錄容器自動切換。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 195 条官方中国黄页离线数据源，支持多镜像自动回退与只读通讯录容器自动切换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 195 筆官方中國黃頁離線資料，支援多鏡像自動回退與唯讀通訊錄容器自動切換。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 195 筆官方中國黃頁離線資料，支援多鏡像自動回退與唯讀通訊錄容器自動切換。"
+          }
+        }
+      }
+    },
+    "whats_new_v3_latest_yellow_pages_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline Yellow Pages & vCard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフライン黄頁と安定取込"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오프라인 옐로페이지 및 vCard"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離線黃頁與容器回退"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线黄页与容器回退"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離線黃頁與容器回退"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離線黃頁與容器回退"
+          }
+        }
+      }
+    },
     "whats_new_v3_pinyin_summary" : {
       "localizations" : {
         "en" : {
